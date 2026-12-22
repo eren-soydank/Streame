@@ -62,11 +62,12 @@ export function AuthModal() {
       onClick={closeAuthModal}
     >
       <div
-        className="w-full sm:max-w-md bg-[#14141a] border border-white/10 rounded-t-3xl sm:rounded-2xl p-6 pb-safe sm:pb-6 shadow-2xl shadow-black/60"
+        className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto bg-[#14141a] border border-white/10 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 pl-safe pr-safe shadow-2xl shadow-black/60"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-5">
-          <div>
+        <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden" aria-hidden="true" />
+        <div className="flex items-start justify-between gap-2 mb-5">
+          <div className="min-w-0">
             <h2 className="text-xl font-bold tracking-tight">
               {mode === 'signin' ? 'Welcome back' : 'Create account'}
             </h2>
@@ -77,7 +78,7 @@ export function AuthModal() {
           <button
             type="button"
             onClick={closeAuthModal}
-            className="p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="w-11 h-11 shrink-0 flex items-center justify-center -mr-2 -mt-1 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -101,7 +102,7 @@ export function AuthModal() {
                   setMode('signin');
                   setError(null);
                 }}
-                className={`py-2 text-xs font-semibold rounded-lg transition-colors ${
+                className={`min-h-[44px] py-2 text-xs font-semibold rounded-lg transition-colors ${
                   mode === 'signin' ? 'bg-[#1c1c24] text-white shadow' : 'text-slate-400'
                 }`}
               >
@@ -113,7 +114,7 @@ export function AuthModal() {
                   setMode('signup');
                   setError(null);
                 }}
-                className={`py-2 text-xs font-semibold rounded-lg transition-colors ${
+                className={`min-h-[44px] py-2 text-xs font-semibold rounded-lg transition-colors ${
                   mode === 'signup' ? 'bg-[#1c1c24] text-white shadow' : 'text-slate-400'
                 }`}
               >
@@ -132,7 +133,7 @@ export function AuthModal() {
               type="button"
               onClick={handleGoogle}
               disabled={submitting}
-              className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl bg-white text-black font-semibold text-sm hover:bg-slate-100 active:scale-[0.99] transition disabled:opacity-60"
+              className="w-full min-h-[44px] flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl bg-white text-black font-semibold text-sm hover:bg-slate-100 active:scale-[0.99] transition disabled:opacity-60"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -171,7 +172,7 @@ export function AuthModal() {
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Display name"
                     autoComplete="name"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#1c1c24] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#1c1c24] border border-white/10 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
                   />
                 </div>
               )}
@@ -185,7 +186,7 @@ export function AuthModal() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email address"
                   autoComplete="email"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#1c1c24] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#1c1c24] border border-white/10 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
                 />
               </div>
 
@@ -199,14 +200,14 @@ export function AuthModal() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
                   autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#1c1c24] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#1c1c24] border border-white/10 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-white font-semibold text-sm transition active:scale-[0.99] disabled:opacity-60"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-white font-semibold text-sm transition active:scale-[0.99] disabled:opacity-60"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {mode === 'signin' ? 'Sign In' : 'Create Account'}

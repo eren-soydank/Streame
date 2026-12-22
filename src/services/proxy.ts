@@ -19,6 +19,10 @@ export function buildProxiedUrl(
   return `${proxyBase}${separator}url=${encodeURIComponent(targetUrl)}${kindParam}`;
 }
 
+function isAbortError(err: unknown): boolean {
+  return err instanceof DOMException && err.name === 'AbortError';
+}
+
 export async function fetchViaProxy(
   targetUrl: string,
   options: {
@@ -26,12 +30,35 @@ export async function fetchViaProxy(
     kind?: ProxyResourceKind;
     signal?: AbortSignal;
     accept?: string;
+    preferDirect?: boolean;
   } = {}
 ): Promise<Response> {
+  const headers = options.accept ? { Accept: options.accept } : undefined;
+  const preferDirect = options.preferDirect !== false;
+  const proxyBase = getActiveProxyUrl(options.customProxyUrl);
+
+  if (preferDirect) {
+    try {
+      return await fetch(targetUrl, {
+        mode: 'cors',
+        signal: options.signal,
+        headers,
+      });
+    } catch (err) {
+      if (isAbortError(err) || options.signal?.aborted) {
+        throw err;
+      }
+      if (!proxyBase) {
+        throw err;
+      }
+      // Direct fetch failed due to CORS/network error; fall back to configured proxy once.
+    }
+  }
+
   const url = buildProxiedUrl(targetUrl, options.customProxyUrl, options.kind ?? 'addon');
   return fetch(url, {
     signal: options.signal,
-    headers: options.accept ? { Accept: options.accept } : undefined,
+    headers,
   });
 }
 
@@ -56,7 +83,11 @@ export async function testProxyConnection(proxyUrl: string): Promise<ProxyTestRe
   const probeTarget = 'https://v3-cinemeta.strem.io/manifest.json';
   const start = performance.now();
   try {
-    const res = await fetchViaProxy(probeTarget, { customProxyUrl: trimmed, kind: 'addon' });
+    const res = await fetchViaProxy(probeTarget, {
+      customProxyUrl: trimmed,
+      kind: 'addon',
+      preferDirect: false,
+    });
     const latencyMs = Math.round(performance.now() - start);
     if (!res.ok) {
       return { ok: false, latencyMs, message: `Proxy returned HTTP ${res.status}.` };

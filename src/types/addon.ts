@@ -93,6 +93,8 @@ export interface AddonStreamError {
   addonId: string;
   addonName: string;
   message: string;
+  status?: number;
+  isRateLimited?: boolean;
 }
 
 export interface SubtitleTrack {

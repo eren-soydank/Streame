@@ -48,15 +48,15 @@ export function Toast({
   return (
     <div
       role="status"
-      className={`fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-[60] max-w-[calc(100vw-2rem)] sm:max-w-md w-max flex items-center gap-3 px-4 py-3 rounded-2xl border backdrop-blur-xl shadow-2xl shadow-black/60 ${borderClass}`}
+      className={`fixed left-1/2 -translate-x-1/2 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-8 z-[60] w-[calc(100vw-2rem)] sm:w-max sm:max-w-md flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border backdrop-blur-xl shadow-2xl shadow-black/60 ${borderClass}`}
     >
       <Icon className={`w-4 h-4 shrink-0 ${iconClass}`} />
-      <span className="text-xs sm:text-sm text-white/95 leading-snug">{message}</span>
+      <span className="flex-1 min-w-0 text-xs sm:text-sm text-white/95 leading-snug break-words">{message}</span>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white transition"
+          className="shrink-0 min-h-[40px] text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white transition"
         >
           {actionLabel}
         </button>
@@ -65,9 +65,9 @@ export function Toast({
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss"
-        className="shrink-0 p-1 rounded-full text-slate-400 hover:text-white transition"
+        className="shrink-0 w-10 h-10 -mr-1.5 flex items-center justify-center rounded-full text-slate-400 hover:text-white transition"
       >
-        <X className="w-3.5 h-3.5" />
+        <X className="w-4 h-4" />
       </button>
     </div>
   );

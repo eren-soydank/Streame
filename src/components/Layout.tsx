@@ -32,9 +32,9 @@ export function Layout({ children, headerRight }: LayoutProps) {
   }
 
   return (
-    <div className="min-h-dvh bg-[#0b0b0f] text-white flex flex-col">
+    <div className="min-h-[100dvh] bg-[#0b0b0f] text-white flex flex-col">
       <header
-        className={`fixed top-0 inset-x-0 z-40 pt-safe transition-all duration-300 ${
+        className={`fixed top-0 inset-x-0 z-40 pt-safe pl-safe pr-safe transition-all duration-300 ${
           scrolled
             ? 'bg-[#0b0b0f]/90 backdrop-blur-xl border-b border-white/[0.06] shadow-lg shadow-black/40'
             : 'bg-gradient-to-b from-[#0b0b0f]/85 via-[#0b0b0f]/40 to-transparent'
@@ -75,11 +75,13 @@ export function Layout({ children, headerRight }: LayoutProps) {
         </div>
       </header>
 
-      <main className="flex-1 pb-24 md:pb-12">{children}</main>
+      <main className="flex-1 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-12 pl-safe pr-safe">
+        {children}
+      </main>
 
       <nav
         aria-label="Bottom Navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe bg-[#0b0b0f]/85 backdrop-blur-2xl border-t border-white/[0.08]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe pl-safe pr-safe bg-[#0b0b0f]/88 backdrop-blur-2xl border-t border-white/[0.08]"
       >
         <div className="grid grid-cols-5 h-16">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (

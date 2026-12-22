@@ -14,7 +14,7 @@ export function WatchlistPage() {
   );
 
   return (
-    <div className="pt-20 md:pt-24 px-4 md:px-8 max-w-[1440px] mx-auto pb-8">
+    <div className="pt-[calc(4.5rem+env(safe-area-inset-top,0px))] md:pt-24 px-4 md:px-8 max-w-[1440px] mx-auto pb-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Watchlist</h1>
@@ -54,7 +54,7 @@ export function WatchlistPage() {
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${
+              className={`min-h-[44px] px-5 rounded-full text-xs font-semibold transition ${
                 filter === tab.id
                   ? 'bg-[#e50914] text-white'
                   : 'bg-[#1c1c24] text-slate-300 hover:bg-white/10 border border-white/[0.06]'
@@ -82,7 +82,7 @@ export function WatchlistPage() {
           {watchlist.length === 0 && (
             <Link
               to="/"
-              className="mt-5 px-5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-white text-xs font-semibold transition"
+              className="mt-5 min-h-[44px] inline-flex items-center px-6 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-white text-sm font-semibold transition"
             >
               Explore Titles
             </Link>

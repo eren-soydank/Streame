@@ -10,6 +10,34 @@ import type {
 import { fetchViaProxy } from './proxy';
 import { formatLanguageLabel } from './subtitles';
 
+const STREAM_CACHE_TTL_MS = 2 * 60 * 1000;
+
+interface StreamCacheEntry {
+  streams: StremioStream[];
+  expiresAt: number;
+}
+
+const streamCache = new Map<string, StreamCacheEntry>();
+const inFlightStreams = new Map<string, Promise<StremioStream[]>>();
+
+class AddonHttpError extends Error {
+  status: number;
+  isRateLimited: boolean;
+
+  constructor(message: string, status: number, isRateLimited = false) {
+    super(message);
+    this.name = 'AddonHttpError';
+    this.status = status;
+    this.isRateLimited = isRateLimited;
+  }
+}
+
+function buildRateLimitMessage(addonName: string, retryAfterHeader: string | null): string {
+  const retryAfter = retryAfterHeader?.trim();
+  const suffix = retryAfter ? ` Retry after ${retryAfter}s.` : ' Please wait a moment before trying again.';
+  return `Rate limited by ${addonName} (HTTP 429).${suffix}`;
+}
+
 export function normalizeManifestUrl(raw: string): string {
   let trimmed = raw.trim();
   if (!trimmed) throw new Error('Please enter a Stremio addon manifest URL.');
@@ -73,10 +101,23 @@ export async function fetchAddonManifest(
   customProxyUrl?: string
 ): Promise<InstalledAddon> {
   const manifestUrl = normalizeManifestUrl(rawUrl);
-  const res = await fetchViaProxy(manifestUrl, { customProxyUrl, kind: 'addon' });
+  const res = await fetchViaProxy(manifestUrl, {
+    customProxyUrl,
+    kind: 'addon',
+    preferDirect: true,
+  });
+
+  if (res.status === 429) {
+    const retryAfter = res.headers.get('Retry-After')?.trim();
+    throw new AddonHttpError(
+      `Rate limited by addon server (HTTP 429).${retryAfter ? ` Retry after ${retryAfter}s.` : ' Please wait a moment and try again.'}`,
+      429,
+      true
+    );
+  }
 
   if (!res.ok) {
-    throw new Error(`Failed to fetch manifest (HTTP ${res.status}).`);
+    throw new AddonHttpError(`Failed to fetch manifest (HTTP ${res.status}).`, res.status);
   }
 
   const manifest = (await res.json()) as Partial<StremioManifest>;
@@ -112,6 +153,63 @@ export interface AddonStreamBatch {
   streams: StremioStream[];
 }
 
+function getCachedStreams(endpoint: string): StremioStream[] | undefined {
+  const entry = streamCache.get(endpoint);
+  if (!entry) return undefined;
+  if (Date.now() > entry.expiresAt) {
+    streamCache.delete(endpoint);
+    return undefined;
+  }
+  return entry.streams;
+}
+
+async function fetchAddonStreamsCached(
+  addon: InstalledAddon,
+  endpoint: string,
+  customProxyUrl?: string
+): Promise<StremioStream[]> {
+  const cached = getCachedStreams(endpoint);
+  if (cached) return cached;
+
+  const existing = inFlightStreams.get(endpoint);
+  if (existing) return existing;
+
+  const request = (async () => {
+    const res = await fetchViaProxy(endpoint, {
+      customProxyUrl,
+      kind: 'addon',
+      preferDirect: true,
+    });
+
+    if (res.status === 429) {
+      throw new AddonHttpError(
+        buildRateLimitMessage(addon.manifest.name, res.headers.get('Retry-After')),
+        429,
+        true
+      );
+    }
+
+    if (!res.ok) {
+      throw new AddonHttpError(`HTTP ${res.status}`, res.status);
+    }
+
+    const data = (await res.json()) as { streams?: StremioStream[] };
+    const streams = Array.isArray(data.streams) ? data.streams : [];
+    streamCache.set(endpoint, {
+      streams,
+      expiresAt: Date.now() + STREAM_CACHE_TTL_MS,
+    });
+    return streams;
+  })();
+
+  inFlightStreams.set(endpoint, request);
+  try {
+    return await request;
+  } finally {
+    inFlightStreams.delete(endpoint);
+  }
+}
+
 export async function fetchStreams(
   addons: InstalledAddon[],
   type: MediaType,
@@ -138,17 +236,14 @@ export async function fetchStreams(
   const results = await Promise.allSettled(
     matching.map(async (addon): Promise<AddonStreamBatch> => {
       const endpoint = `${addon.baseUrl}/stream/${type}/${encodeURIComponent(streamId)}.json`;
-      const res = await fetchViaProxy(endpoint, { customProxyUrl, kind: 'addon', signal });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data = (await res.json()) as { streams?: StremioStream[] };
-      return {
-        addon,
-        streams: Array.isArray(data.streams) ? data.streams : [],
-      };
+      const streams = await fetchAddonStreamsCached(addon, endpoint, customProxyUrl);
+      return { addon, streams };
     })
   );
+
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
 
   const batches: AddonStreamBatch[] = [];
   const errors: AddonStreamError[] = [];
@@ -158,10 +253,14 @@ export async function fetchStreams(
     if (result.status === 'fulfilled') {
       batches.push(result.value);
     } else {
+      const reason = result.reason;
+      const isHttpErr = reason instanceof AddonHttpError;
       errors.push({
         addonId: addon.id,
         addonName: addon.manifest.name,
-        message: result.reason instanceof Error ? result.reason.message : 'Request failed',
+        message: reason instanceof Error ? reason.message : 'Request failed',
+        status: isHttpErr ? reason.status : undefined,
+        isRateLimited: isHttpErr ? reason.isRateLimited : false,
       });
     }
   });
@@ -199,7 +298,12 @@ export async function fetchSubtitles(
   const results = await Promise.allSettled(
     matching.map(async (addon) => {
       const endpoint = `${addon.baseUrl}/subtitles/${type}/${encodeURIComponent(subtitleId)}.json`;
-      const res = await fetchViaProxy(endpoint, { customProxyUrl, kind: 'addon', signal });
+      const res = await fetchViaProxy(endpoint, {
+        customProxyUrl,
+        kind: 'addon',
+        signal,
+        preferDirect: true,
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as { subtitles?: RawSubtitle[] };
       const list = Array.isArray(data.subtitles) ? data.subtitles : [];

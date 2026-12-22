@@ -119,7 +119,7 @@ export function StreamList({ streams, onPlayStream, onCopyMagnet }: StreamListPr
                 </div>
 
                 <div>
-                  <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2 break-words">
+                  <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2 break-all sm:break-words">
                     {stream.displayTitle}
                   </p>
                   <p className="text-[11px] text-slate-400 mt-0.5 truncate">
@@ -142,9 +142,10 @@ export function StreamList({ streams, onPlayStream, onCopyMagnet }: StreamListPr
                   <button
                     type="button"
                     onClick={() => onPlayStream(stream)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] active:scale-95 text-white text-xs font-semibold shadow-lg shadow-red-950/40 transition"
+                    aria-label="Play stream"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 rounded-xl bg-[#e50914] hover:bg-[#f6121d] active:scale-95 text-white text-xs font-semibold shadow-lg shadow-red-950/40 transition"
                   >
-                    <Play className="w-3.5 h-3.5 fill-white" />
+                    <Play className="w-4 h-4 fill-white" />
                     <span className="hidden sm:inline">Play</span>
                   </button>
                 ) : stream.magnetUrl ? (
@@ -152,9 +153,10 @@ export function StreamList({ streams, onPlayStream, onCopyMagnet }: StreamListPr
                     type="button"
                     onClick={() => onCopyMagnet(stream)}
                     title="Copy magnet link"
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition"
+                    aria-label="Copy magnet link"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition"
                   >
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-4 h-4" />
                     <span className="hidden sm:inline">Magnet</span>
                   </button>
                 ) : null}

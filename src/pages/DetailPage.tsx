@@ -117,9 +117,11 @@ export function DetailPage() {
     getSeasonEpisodes(detail, selectedSeason, controller.signal)
       .then((list) => {
         setEpisodes(list);
-        if (list.length > 0 && !list.some((ep) => ep.episodeNumber === selectedEpisode)) {
-          setSelectedEpisode(list[0].episodeNumber);
-        }
+        setSelectedEpisode((prev) =>
+          list.length > 0 && !list.some((ep) => ep.episodeNumber === prev)
+            ? list[0].episodeNumber
+            : prev
+        );
         setEpisodesLoading(false);
       })
       .catch(() => {
@@ -128,7 +130,7 @@ export function DetailPage() {
       });
 
     return () => controller.abort();
-  }, [detail, selectedSeason, selectedEpisode]);
+  }, [detail, selectedSeason]);
 
   useEffect(() => {
     if (!detail) return;
@@ -189,11 +191,11 @@ export function DetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-[#0b0b0f]">
-        <div className="w-full h-[52vh] skeleton" />
+      <div className="min-h-[100dvh] bg-[#0b0b0f]">
+        <div className="w-full h-[50dvh] skeleton" />
         <div className="max-w-[1440px] mx-auto px-4 md:px-8 -mt-16 relative z-10 space-y-4">
-          <div className="h-9 w-72 rounded-xl skeleton" />
-          <div className="h-4 w-56 rounded skeleton" />
+          <div className="h-9 w-72 max-w-full rounded-xl skeleton" />
+          <div className="h-4 w-56 max-w-full rounded skeleton" />
           <div className="h-20 w-full max-w-2xl rounded-xl skeleton" />
         </div>
       </div>
@@ -202,12 +204,12 @@ export function DetailPage() {
 
   if (error || !detail) {
     return (
-      <div className="pt-28 px-4 md:px-8 max-w-[1440px] mx-auto text-center">
+      <div className="pt-[calc(6rem+env(safe-area-inset-top,0px))] px-4 md:px-8 max-w-[1440px] mx-auto text-center">
         <p className="text-lg font-semibold text-white">{error || 'Title unavailable'}</p>
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-medium transition"
+          className="mt-4 min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-medium transition"
         >
           <ArrowLeft className="w-4 h-4" />
           Go Back
@@ -231,7 +233,7 @@ export function DetailPage() {
 
   return (
     <div className="pb-12">
-      <div className="relative w-full min-h-[54vh] md:min-h-[62vh] flex items-end overflow-hidden bg-[#0b0b0f]">
+      <div className="relative w-full min-h-[52dvh] md:min-h-[62dvh] flex items-end overflow-hidden bg-[#0b0b0f]">
         {detail.backdrop || detail.poster ? (
           <img
             src={detail.backdrop || detail.poster}
@@ -249,12 +251,12 @@ export function DetailPage() {
           type="button"
           onClick={() => navigate(-1)}
           aria-label="Go back"
-          className="absolute top-16 md:top-20 left-4 md:left-8 z-20 p-2.5 rounded-full bg-black/50 hover:bg-black/75 backdrop-blur-md border border-white/15 text-white transition"
+          className="absolute top-[calc(4.25rem+env(safe-area-inset-top,0px))] md:top-20 left-4 md:left-8 z-20 w-11 h-11 flex items-center justify-center rounded-full bg-black/50 hover:bg-black/75 backdrop-blur-md border border-white/15 text-white transition"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 md:px-8 pb-8 pt-32">
+        <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 md:px-8 pb-8 pt-[calc(8rem+env(safe-area-inset-top,0px))]">
           <div className="flex flex-col md:flex-row md:items-end gap-6">
             {detail.poster && (
               <img
@@ -323,7 +325,7 @@ export function DetailPage() {
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <a
                   href="#streams-section"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#e50914] hover:bg-[#f6121d] active:scale-[0.98] text-white font-semibold text-sm shadow-lg shadow-red-950/50 transition"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#e50914] hover:bg-[#f6121d] active:scale-[0.98] text-white font-semibold text-sm shadow-lg shadow-red-950/50 transition"
                 >
                   <Play className="w-4 h-4 fill-white" />
                   <span>
@@ -352,7 +354,7 @@ export function DetailPage() {
                       backdrop: detail.backdrop,
                     })
                   }
-                  className={`inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl backdrop-blur-md font-semibold text-sm border transition active:scale-[0.98] ${
+                  className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl backdrop-blur-md font-semibold text-sm border transition active:scale-[0.98] ${
                     saved
                       ? 'bg-white/20 border-white/30 text-white'
                       : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
@@ -383,7 +385,7 @@ export function DetailPage() {
                   key={season.seasonNumber}
                   type="button"
                   onClick={() => setSelectedSeason(season.seasonNumber)}
-                  className={`shrink-0 px-4 py-2 rounded-xl text-xs font-semibold transition border ${
+                  className={`shrink-0 min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold transition border ${
                     selectedSeason === season.seasonNumber
                       ? 'bg-[#e50914] border-[#e50914] text-white'
                       : 'bg-[#1c1c24] border-white/[0.06] text-slate-300 hover:bg-white/10'
@@ -415,13 +417,13 @@ export function DetailPage() {
                       key={ep.id}
                       type="button"
                       onClick={() => setSelectedEpisode(ep.episodeNumber)}
-                      className={`text-left flex gap-3 p-2.5 rounded-2xl border transition ${
+                      className={`text-left w-full min-h-[72px] flex gap-3 p-2.5 rounded-2xl border transition ${
                         isActive
                           ? 'bg-[#221417] border-[#e50914]/70 ring-1 ring-[#e50914]/40'
                           : 'bg-[#1c1c24] border-white/[0.06] hover:border-white/20'
                       }`}
                     >
-                      <div className="relative w-28 sm:w-32 aspect-video rounded-xl overflow-hidden bg-[#141418] shrink-0">
+                      <div className="relative w-24 sm:w-32 aspect-video rounded-xl overflow-hidden bg-[#141418] shrink-0">
                         {ep.still || detail.backdrop ? (
                           <img
                             src={ep.still || detail.backdrop}
@@ -496,19 +498,34 @@ export function DetailPage() {
               </div>
               <Link
                 to="/addons"
-                className="shrink-0 px-4 py-2 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-white text-xs font-semibold transition text-center"
+                className="shrink-0 min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-white text-xs font-semibold transition text-center"
               >
                 Manage Addons
               </Link>
             </div>
           ) : parsedStreams.length === 0 ? (
-            <div className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-6 text-sm text-slate-400 space-y-2">
-              <p>No streams were returned for this selection.</p>
+            <div className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-5 text-sm text-slate-400 space-y-3">
+              <p>
+                {streamErrors.some((err) => err.isRateLimited)
+                  ? 'Stream lookup was rate limited by an addon.'
+                  : 'No streams were returned for this selection.'}
+              </p>
               {streamErrors.map((err) => (
-                <div key={err.addonId} className="flex items-center gap-2 text-xs text-amber-300">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    {err.addonName}: {err.message}
+                <div
+                  key={err.addonId}
+                  className={`flex items-start gap-2.5 rounded-xl p-3 text-xs border ${
+                    err.isRateLimited
+                      ? 'bg-amber-500/10 border-amber-500/35 text-amber-200'
+                      : 'bg-white/[0.03] border-white/[0.08] text-slate-300'
+                  }`}
+                >
+                  <AlertCircle
+                    className={`w-4 h-4 shrink-0 mt-0.5 ${
+                      err.isRateLimited ? 'text-amber-400' : 'text-slate-400'
+                    }`}
+                  />
+                  <span className="min-w-0 break-words leading-snug">
+                    {err.isRateLimited ? err.message : `${err.addonName}: ${err.message}`}
                   </span>
                 </div>
               ))}
@@ -523,12 +540,23 @@ export function DetailPage() {
               />
 
               {streamErrors.length > 0 && (
-                <div className="space-y-1">
+                <div className="space-y-2">
                   {streamErrors.map((err) => (
-                    <div key={err.addonId} className="flex items-center gap-1.5 text-[11px] text-amber-300">
-                      <AlertCircle className="w-3 h-3 shrink-0" />
-                      <span>
-                        {err.addonName}: {err.message}
+                    <div
+                      key={err.addonId}
+                      className={`flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-xs border ${
+                        err.isRateLimited
+                          ? 'bg-amber-500/10 border-amber-500/35 text-amber-200'
+                          : 'bg-white/[0.03] border-white/[0.08] text-slate-300'
+                      }`}
+                    >
+                      <AlertCircle
+                        className={`w-4 h-4 shrink-0 mt-0.5 ${
+                          err.isRateLimited ? 'text-amber-400' : 'text-slate-400'
+                        }`}
+                      />
+                      <span className="min-w-0 break-words leading-snug">
+                        {err.isRateLimited ? err.message : `${err.addonName}: ${err.message}`}
                       </span>
                     </div>
                   ))}

@@ -80,7 +80,7 @@ export function AddonsPage() {
   );
 
   return (
-    <div className="pt-20 md:pt-24 px-4 md:px-8 max-w-4xl mx-auto pb-10 space-y-6">
+    <div className="pt-[calc(4.5rem+env(safe-area-inset-top,0px))] md:pt-24 px-4 md:px-8 max-w-4xl mx-auto pb-10 space-y-6">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Addons</h1>
         <p className="text-xs sm:text-sm text-slate-400 mt-1">
@@ -91,14 +91,14 @@ export function AddonsPage() {
       {!activeProxy && (
         <div className="rounded-2xl bg-amber-500/10 border border-amber-500/25 p-4 text-xs sm:text-sm text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <span>
-            No CORS proxy URL is set. Some Stremio addons block direct browser requests unless routed through your Cloudflare Worker proxy.
+            No CORS proxy URL is set. Addons are fetched directly first, and a Cloudflare Worker proxy is only used as a fallback if an addon blocks CORS.
           </span>
           <Link
             to="/settings"
-            className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-semibold text-xs transition"
+            className="shrink-0 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-semibold text-xs transition"
           >
             Configure Proxy
-            <ExternalLink className="w-3 h-3" />
+            <ExternalLink className="w-3.5 h-3.5" />
           </Link>
         </div>
       )}
@@ -117,12 +117,12 @@ export function AddonsPage() {
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             placeholder="https://example-addon.com/manifest.json"
-            className="flex-1 px-4 py-2.5 rounded-xl bg-[#121218] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
+            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#121218] border border-white/10 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
           />
           <button
             type="submit"
             disabled={installing || !urlInput.trim()}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] disabled:opacity-50 text-white text-sm font-semibold transition shrink-0"
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] disabled:opacity-50 text-white text-sm font-semibold transition shrink-0"
           >
             {installing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             Install
@@ -154,7 +154,7 @@ export function AddonsPage() {
               type="button"
               disabled={hasOpenSubtitles || installingPreset === 'opensubtitles'}
               onClick={() => void installFromUrl(OPENSUBTITLES_URL, 'opensubtitles')}
-              className={`w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition ${
+              className={`w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold transition ${
                 hasOpenSubtitles
                   ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
                   : 'bg-white/10 hover:bg-white/20 text-white'
@@ -191,7 +191,7 @@ export function AddonsPage() {
                   type="button"
                   disabled={installingPreset === 'torrentio-debrid'}
                   onClick={() => void installFromUrl(generatedTorrentioUrl, 'torrentio-debrid')}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-white text-xs font-semibold transition"
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-white text-xs font-semibold transition"
                 >
                   {installingPreset === 'torrentio-debrid' ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -203,16 +203,16 @@ export function AddonsPage() {
                 <button
                   type="button"
                   onClick={() => void handleCopyGenerated()}
-                  className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
                   aria-label="Copy generated manifest URL"
                 >
-                  {copiedUrl ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedUrl ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                 </button>
               </div>
             ) : (
               <Link
                 to="/settings"
-                className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
               >
                 Configure Debrid in Settings
               </Link>
@@ -298,22 +298,26 @@ export function AddonsPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         role="switch"
                         aria-checked={addon.enabled}
                         aria-label={`Toggle ${addon.manifest.name}`}
                         onClick={() => toggleAddon(addon.id)}
-                        className={`relative w-11 h-6 rounded-full transition-colors ${
-                          addon.enabled ? 'bg-[#e50914]' : 'bg-white/15'
-                        }`}
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center"
                       >
                         <span
-                          className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                            addon.enabled ? 'translate-x-5' : 'translate-x-0'
+                          className={`relative block w-11 h-6 rounded-full transition-colors ${
+                            addon.enabled ? 'bg-[#e50914]' : 'bg-white/15'
                           }`}
-                        />
+                        >
+                          <span
+                            className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                              addon.enabled ? 'translate-x-5' : 'translate-x-0'
+                            }`}
+                          />
+                        </span>
                       </button>
 
                       <button
@@ -323,7 +327,7 @@ export function AddonsPage() {
                           setToast({ message: `Removed ${addon.manifest.name}`, variant: 'info' });
                         }}
                         aria-label={`Delete ${addon.manifest.name}`}
-                        className="p-2 rounded-xl text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition"
+                        className="w-11 h-11 flex items-center justify-center rounded-xl text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

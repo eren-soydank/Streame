@@ -70,7 +70,7 @@ export function SettingsPage() {
   const selectedInfo = DEBRID_PROVIDERS.find((p) => p.id === provider);
 
   return (
-    <div className="pt-20 md:pt-24 px-4 md:px-8 max-w-4xl mx-auto pb-10 space-y-6">
+    <div className="pt-[calc(4.5rem+env(safe-area-inset-top,0px))] md:pt-24 px-4 md:px-8 max-w-4xl mx-auto pb-10 space-y-6">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Settings</h1>
         <p className="text-xs sm:text-sm text-slate-400 mt-1">
@@ -109,7 +109,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => void signOutUser()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition"
+              className="shrink-0 min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition"
             >
               <LogOut className="w-3.5 h-3.5" />
               Sign Out
@@ -118,7 +118,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={openAuthModal}
-              className="px-4 py-2 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-xs font-semibold text-white transition"
+              className="shrink-0 min-h-[44px] px-5 py-2 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-xs font-semibold text-white transition"
             >
               Sign In
             </button>
@@ -147,7 +147,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => void triggerInstall()}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white transition"
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white transition"
           >
             <Smartphone className="w-4 h-4" />
             Install Streame on Home Screen
@@ -171,7 +171,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => setProvider('none')}
-            className={`px-3 py-2.5 rounded-xl text-xs font-semibold border transition ${
+            className={`min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold border transition ${
               provider === 'none'
                 ? 'bg-[#e50914]/15 border-[#e50914] text-white'
                 : 'bg-[#121218] border-white/[0.08] text-slate-300 hover:border-white/25'
@@ -184,7 +184,7 @@ export function SettingsPage() {
               key={p.id}
               type="button"
               onClick={() => setProvider(p.id)}
-              className={`px-3 py-2.5 rounded-xl text-xs font-semibold border transition ${
+              className={`min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-semibold border transition ${
                 provider === p.id
                   ? 'bg-[#e50914]/15 border-[#e50914] text-white'
                   : 'bg-[#121218] border-white/[0.08] text-slate-300 hover:border-white/25'
@@ -222,13 +222,13 @@ export function SettingsPage() {
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder="Paste your API token"
                   autoComplete="off"
-                  className="w-full pl-4 pr-11 py-2.5 rounded-xl bg-[#121218] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70 font-mono"
+                  className="w-full min-h-[44px] pl-4 pr-12 py-2.5 rounded-xl bg-[#121218] border border-white/10 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70 font-mono"
                 />
                 <button
                   type="button"
                   onClick={() => setShowKey((s) => !s)}
                   aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-lg text-slate-400 hover:text-white"
                 >
                   {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -254,15 +254,19 @@ export function SettingsPage() {
               role="switch"
               aria-checked={cachedOnlyDefault}
               onClick={() => setCachedOnlyDefault((v) => !v)}
-              className={`relative shrink-0 w-11 h-6 rounded-full transition-colors ${
-                cachedOnlyDefault ? 'bg-[#e50914]' : 'bg-white/15'
-              }`}
+              className="shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
             >
               <span
-                className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                  cachedOnlyDefault ? 'translate-x-5' : 'translate-x-0'
+                className={`relative block w-11 h-6 rounded-full transition-colors ${
+                  cachedOnlyDefault ? 'bg-[#e50914]' : 'bg-white/15'
                 }`}
-              />
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                    cachedOnlyDefault ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </span>
             </button>
           </div>
 
@@ -276,7 +280,7 @@ export function SettingsPage() {
               onChange={(e) =>
                 setPreferredQuality(e.target.value as 'all' | '4K' | '1080p' | '720p')
               }
-              className="px-3 py-1.5 rounded-xl bg-[#121218] border border-white/10 text-xs text-white focus:outline-none focus:border-[#e50914]/70"
+              className="min-h-[44px] px-3 py-2 rounded-xl bg-[#121218] border border-white/10 text-base sm:text-xs text-white focus:outline-none focus:border-[#e50914]/70"
             >
               <option value="all">All Qualities</option>
               <option value="4K">4K / 2160p</option>
@@ -290,7 +294,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={handleSaveDebrid}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-xs font-semibold text-white transition"
+            className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-xs font-semibold text-white transition"
           >
             <Save className="w-3.5 h-3.5" />
             Save Debrid Settings
@@ -300,14 +304,14 @@ export function SettingsPage() {
 
       {/* CORS Proxy Settings */}
       <section className="rounded-2xl bg-[#1c1c24] border border-white/[0.07] p-5 space-y-4">
-        <div className="flex items-center gap-2.5">
-          <Globe className="w-5 h-5 text-sky-400" />
-          <div>
+        <div className="flex items-start gap-2.5">
+          <Globe className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
+          <div className="min-w-0">
             <h2 className="text-base font-bold text-white">Cloudflare Worker CORS Proxy</h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-400 break-all">
               {envProxyUrl
-                ? `Environment default: ${envProxyUrl}`
-                : 'No default proxy configured in environment variables.'}
+                ? `Fallback proxy (env): ${envProxyUrl}`
+                : 'No default proxy configured. Used only as fallback when direct fetch fails due to CORS.'}
             </p>
           </div>
         </div>
@@ -322,33 +326,33 @@ export function SettingsPage() {
             value={customProxyUrl}
             onChange={(e) => setCustomProxyUrl(e.target.value)}
             placeholder={envProxyUrl || 'https://streame-cors-proxy.your-subdomain.workers.dev'}
-            className="w-full px-4 py-2.5 rounded-xl bg-[#121218] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
+            className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#121218] border border-white/10 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
           />
         </div>
 
         {proxyResult && (
           <div
-            className={`flex items-center gap-2 rounded-xl p-3 text-xs border ${
+            className={`flex items-start gap-2 rounded-xl p-3 text-xs border ${
               proxyResult.ok
                 ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200'
                 : 'bg-amber-500/10 border-amber-500/25 text-amber-200'
             }`}
           >
             {proxyResult.ok ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
             ) : (
-              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
             )}
-            <span>{proxyResult.message}</span>
+            <span className="break-words min-w-0">{proxyResult.message}</span>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2.5">
           <button
             type="button"
             disabled={testingProxy}
             onClick={() => void handleTestProxy()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition disabled:opacity-60"
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition disabled:opacity-60"
           >
             {testingProxy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             Test Connection
@@ -356,7 +360,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={handleSaveProxy}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-xs font-semibold text-white transition"
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-xs font-semibold text-white transition"
           >
             <Save className="w-3.5 h-3.5" />
             Save Proxy

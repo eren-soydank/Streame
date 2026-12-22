@@ -31,7 +31,7 @@ export function ContinueWatchingCard({ item, onRemove }: ContinueWatchingCardPro
   const image = item.backdrop || item.poster;
 
   return (
-    <div className="relative group shrink-0 snap-start w-[240px] sm:w-[270px] md:w-[300px]">
+    <div className="relative group shrink-0 snap-start w-[232px] sm:w-[270px] md:w-[300px]">
       <Link to={targetPath} className="block">
         <div className="relative aspect-video rounded-xl overflow-hidden bg-[#1c1c24] ring-1 ring-white/[0.08] group-hover:ring-white/25 transition-all shadow-lg shadow-black/40">
           {image ? (
@@ -86,9 +86,9 @@ export function ContinueWatchingCard({ item, onRemove }: ContinueWatchingCardPro
           onRemove(item.key);
         }}
         aria-label={`Remove ${item.title} from Continue Watching`}
-        className="absolute top-2 right-2 p-1.5 rounded-full bg-black/70 hover:bg-black/90 text-slate-200 hover:text-white opacity-90 md:opacity-0 md:group-hover:opacity-100 transition"
+        className="absolute top-1.5 right-1.5 w-9 h-9 flex items-center justify-center rounded-full bg-black/70 hover:bg-black/90 text-slate-200 hover:text-white opacity-90 md:opacity-0 md:group-hover:opacity-100 transition"
       >
-        <X className="w-3.5 h-3.5" />
+        <X className="w-4 h-4" />
       </button>
     </div>
   );
