@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import type { HomeCatalogs } from '../types/media';
 import { getHomeCatalogs } from '../services/catalog';
@@ -12,6 +12,11 @@ export function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { continueWatching, removeContinueWatching } = useUserData();
+
+  const sortedContinueWatching = useMemo(
+    () => [...continueWatching].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)),
+    [continueWatching]
+  );
 
   const load = (signal?: AbortSignal) => {
     setLoading(true);
@@ -58,9 +63,9 @@ export function HomePage() {
       )}
 
       <div className="relative z-10 -mt-4 md:-mt-6 space-y-2">
-        {continueWatching.length > 0 && (
+        {sortedContinueWatching.length > 0 && (
           <MediaCarousel title="Continue Watching">
-            {continueWatching.map((item) => (
+            {sortedContinueWatching.map((item) => (
               <ContinueWatchingCard
                 key={item.key}
                 item={item}

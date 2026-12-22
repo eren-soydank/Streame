@@ -32,6 +32,7 @@ interface UserDataContextValue {
   toggleWatchlist: (item: Omit<WatchlistItem, 'addedAt'>) => void;
   isInWatchlist: (type: MediaType, id: string) => boolean;
   saveProgress: (entry: Omit<ContinueWatchingItem, 'key' | 'updatedAt'>) => void;
+  updateContinueWatching: (entry: Omit<ContinueWatchingItem, 'key' | 'updatedAt'>) => void;
   removeContinueWatching: (key: string) => void;
   getProgress: (
     type: MediaType,
@@ -71,6 +72,10 @@ function stripUndefined<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+function sortContinueWatching(items: ContinueWatchingItem[]): ContinueWatchingItem[] {
+  return [...items].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
 export function buildProgressKey(
   type: MediaType,
   id: string,
@@ -90,7 +95,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     readLocal<WatchlistItem[]>(STORAGE_KEYS.watchlist, [])
   );
   const [continueWatching, setContinueWatching] = useState<ContinueWatchingItem[]>(() =>
-    readLocal<ContinueWatchingItem[]>(STORAGE_KEYS.continueWatching, [])
+    sortContinueWatching(readLocal<ContinueWatchingItem[]>(STORAGE_KEYS.continueWatching, []))
   );
   const [addons, setAddons] = useState<InstalledAddon[]>(() =>
     readLocal<InstalledAddon[]>(STORAGE_KEYS.addons, [])
@@ -197,8 +202,10 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       (v) => v.length > 0,
       (v) => {
         if (Array.isArray(v)) {
-          setContinueWatching(v);
-          writeLocal(STORAGE_KEYS.continueWatching, v);
+          const sorted = sortContinueWatching(v);
+          continueWatchingRef.current = sorted;
+          setContinueWatching(sorted);
+          writeLocal(STORAGE_KEYS.continueWatching, sorted);
         }
       }
     );
@@ -265,33 +272,49 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     [watchlist]
   );
 
-  const saveProgress = useCallback(
+  const updateContinueWatching = useCallback(
     (entry: Omit<ContinueWatchingItem, 'key' | 'updatedAt'>) => {
-      if (!entry.id || entry.currentTime < 0) return;
+      if (!entry.id) return;
+      const safeCurrentTime =
+        Number.isFinite(entry.currentTime) && entry.currentTime >= 0 ? entry.currentTime : 0;
+      const safeDuration =
+        Number.isFinite(entry.duration) && entry.duration > 0 ? entry.duration : 0;
       const key = buildProgressKey(entry.type, entry.id, entry.season, entry.episode);
-      const completed = entry.duration > 0 && entry.currentTime / entry.duration >= 0.95;
+      const completed = safeDuration > 0 && safeCurrentTime / safeDuration >= 0.95;
 
-      setContinueWatching((prev) => {
-        const filtered = prev.filter((item) => item.key !== key);
-        const next = completed
+      const filtered = continueWatchingRef.current.filter((item) => item.key !== key);
+      const next = sortContinueWatching(
+        completed
           ? filtered
-          : [{ ...entry, key, updatedAt: Date.now() }, ...filtered].slice(0, 30);
-        writeLocal(STORAGE_KEYS.continueWatching, next);
-        void persistRemote('continueWatching', next);
-        return next;
-      });
+          : [
+              {
+                ...entry,
+                currentTime: safeCurrentTime,
+                duration: safeDuration,
+                key,
+                updatedAt: Date.now(),
+              },
+              ...filtered,
+            ]
+      ).slice(0, 30);
+
+      continueWatchingRef.current = next;
+      setContinueWatching(next);
+      writeLocal(STORAGE_KEYS.continueWatching, next);
+      void persistRemote('continueWatching', next);
     },
     [persistRemote]
   );
 
   const removeContinueWatching = useCallback(
     (key: string) => {
-      setContinueWatching((prev) => {
-        const next = prev.filter((item) => item.key !== key);
-        writeLocal(STORAGE_KEYS.continueWatching, next);
-        void persistRemote('continueWatching', next);
-        return next;
-      });
+      const next = sortContinueWatching(
+        continueWatchingRef.current.filter((item) => item.key !== key)
+      );
+      continueWatchingRef.current = next;
+      setContinueWatching(next);
+      writeLocal(STORAGE_KEYS.continueWatching, next);
+      void persistRemote('continueWatching', next);
     },
     [persistRemote]
   );
@@ -373,7 +396,8 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
         syncStatus,
         toggleWatchlist,
         isInWatchlist,
-        saveProgress,
+        saveProgress: updateContinueWatching,
+        updateContinueWatching,
         removeContinueWatching,
         getProgress,
         addAddon,

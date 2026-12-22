@@ -567,6 +567,18 @@ export function DetailPage() {
               <StreamList
                 streams={filteredStreams}
                 defaultPlayer={settings.defaultPlayer}
+                mediaContext={{
+                  id: detail.id,
+                  imdbId: detail.imdbId,
+                  tmdbId: detail.tmdbId,
+                  type: detail.type,
+                  title: detail.title,
+                  poster: detail.poster,
+                  backdrop: detail.backdrop,
+                  season: detail.type === 'series' ? selectedSeason : undefined,
+                  episode: detail.type === 'series' ? selectedEpisode : undefined,
+                  episodeTitle: currentEpisode?.title,
+                }}
                 onPlayStream={(stream) => {
                   if (!stream.url) return;
                   if (settings.defaultPlayer === 'outplayer') {

@@ -1,11 +1,27 @@
 import { Play, Zap, HardDrive, Copy, Users, AlertTriangle, ExternalLink } from 'lucide-react';
+import type { MediaType } from '../types/media';
 import type { ParsedStream } from '../types/addon';
 import type { DefaultPlayerOption } from '../types/settings';
 import { openInExternalPlayer } from '../services/externalPlayer';
+import { useUserData } from '../context/UserDataContext';
+
+export interface StreamMediaContext {
+  id: string;
+  imdbId?: string;
+  tmdbId?: number;
+  type: MediaType;
+  title: string;
+  poster?: string;
+  backdrop?: string;
+  season?: number;
+  episode?: number;
+  episodeTitle?: string;
+}
 
 interface StreamListProps {
   streams: ParsedStream[];
   defaultPlayer: DefaultPlayerOption;
+  mediaContext: StreamMediaContext;
   onPlayStream: (stream: ParsedStream) => void;
   onCopyMagnet: (stream: ParsedStream) => void;
   onCopyUrl: (stream: ParsedStream) => void;
@@ -27,10 +43,40 @@ function resolutionBadgeClass(resolution: ParsedStream['resolution']): string {
 export function StreamList({
   streams,
   defaultPlayer,
+  mediaContext,
   onPlayStream,
   onCopyMagnet,
   onCopyUrl,
 }: StreamListProps) {
+  const { updateContinueWatching, getProgress } = useUserData();
+
+  const launchExternal = (player: 'outplayer' | 'vlc', stream: ParsedStream) => {
+    if (!stream.url) return;
+    const existing = getProgress(
+      mediaContext.type,
+      mediaContext.id,
+      mediaContext.season,
+      mediaContext.episode
+    );
+    updateContinueWatching({
+      id: mediaContext.id,
+      imdbId: mediaContext.imdbId,
+      tmdbId: mediaContext.tmdbId,
+      type: mediaContext.type,
+      title: mediaContext.title,
+      poster: mediaContext.poster,
+      backdrop: mediaContext.backdrop,
+      season: mediaContext.season,
+      episode: mediaContext.episode,
+      episodeTitle: mediaContext.episodeTitle,
+      currentTime: existing?.currentTime ?? 0,
+      duration: existing?.duration ?? 0,
+      streamUrl: stream.url,
+      streamName: `${stream.resolution !== 'Unknown' ? `${stream.resolution} · ` : ''}${stream.addonName}`,
+    });
+    openInExternalPlayer(player, stream.url);
+  };
+
   if (streams.length === 0) {
     return (
       <div className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-8 text-center">
@@ -158,7 +204,13 @@ export function StreamList({
                 {playable ? (
                   <button
                     type="button"
-                    onClick={() => onPlayStream(stream)}
+                    onClick={() => {
+                      if (defaultPlayer === 'outplayer' || defaultPlayer === 'vlc') {
+                        launchExternal(defaultPlayer, stream);
+                        return;
+                      }
+                      onPlayStream(stream);
+                    }}
                     aria-label={`Play with ${primaryLabel}`}
                     className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 rounded-xl bg-[#e50914] hover:bg-[#f6121d] active:scale-95 text-white text-xs font-semibold shadow-lg shadow-red-950/40 transition"
                   >
@@ -184,7 +236,7 @@ export function StreamList({
               <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => openInExternalPlayer('outplayer', stream.url!)}
+                  onClick={() => launchExternal('outplayer', stream)}
                   className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 border border-white/[0.08] text-[11px] font-semibold text-slate-200 hover:text-white active:scale-95 transition"
                 >
                   <ExternalLink className="w-3 h-3 text-slate-300" />
@@ -192,7 +244,7 @@ export function StreamList({
                 </button>
                 <button
                   type="button"
-                  onClick={() => openInExternalPlayer('vlc', stream.url!)}
+                  onClick={() => launchExternal('vlc', stream)}
                   className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 border border-white/[0.08] text-[11px] font-semibold text-slate-200 hover:text-white active:scale-95 transition"
                 >
                   <ExternalLink className="w-3 h-3 text-orange-400" />

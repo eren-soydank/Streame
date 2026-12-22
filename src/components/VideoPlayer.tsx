@@ -84,9 +84,19 @@ export function VideoPlayer({
   const hideTimerRef = useRef<number | null>(null);
   const lastTapRef = useRef<{ time: number; side: 'left' | 'right' } | null>(null);
   const hasSeekedResumeRef = useRef(false);
+  const hasSavedStartRef = useRef(false);
   const lastSavedRef = useRef(0);
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
+
+  const emitProgress = useCallback((video: HTMLVideoElement | null) => {
+    if (!video) return;
+    const safeCurrent =
+      Number.isFinite(video.currentTime) && video.currentTime >= 0 ? video.currentTime : 0;
+    const safeDuration =
+      Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+    onProgressRef.current(safeCurrent, safeDuration);
+  }, []);
 
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
@@ -139,6 +149,7 @@ export function VideoPlayer({
 
     enforceInlineVideoAttributes(video);
     hasSeekedResumeRef.current = false;
+    hasSavedStartRef.current = false;
     setCodecWarning(null);
     setBuffering(true);
 
@@ -170,10 +181,10 @@ export function VideoPlayer({
         hls.destroy();
       }
       if (video.currentTime > 0) {
-        onProgressRef.current(video.currentTime, video.duration || 0);
+        emitProgress(video);
       }
     };
-  }, [src]);
+  }, [src, emitProgress]);
 
   // Periodic save every 15s + visibilitychange
   useEffect(() => {
@@ -182,7 +193,7 @@ export function VideoPlayer({
       if (!video || video.paused || video.currentTime <= 0) return;
       if (Math.abs(video.currentTime - lastSavedRef.current) >= 1) {
         lastSavedRef.current = video.currentTime;
-        onProgressRef.current(video.currentTime, video.duration || 0);
+        emitProgress(video);
       }
     }, 15000);
 
@@ -190,7 +201,7 @@ export function VideoPlayer({
       if (document.visibilityState === 'hidden') {
         const video = videoRef.current;
         if (video && video.currentTime > 0) {
-          onProgressRef.current(video.currentTime, video.duration || 0);
+          emitProgress(video);
         }
       }
     };
@@ -200,7 +211,7 @@ export function VideoPlayer({
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, []);
+  }, [emitProgress]);
 
   // Media Session API for iOS lock screen controls
   useEffect(() => {
@@ -413,20 +424,29 @@ export function VideoPlayer({
         disableRemotePlayback={false}
         poster={poster}
         className="w-full h-full object-contain bg-black pointer-events-none"
-        onPlay={() => {
+        onPlay={(e) => {
           setPlaying(true);
           scheduleHide();
+          if (!hasSavedStartRef.current) {
+            hasSavedStartRef.current = true;
+            emitProgress(e.currentTarget);
+          }
         }}
-        onPause={() => {
+        onPause={(e) => {
           setPlaying(false);
           setShowControls(true);
-          const video = videoRef.current;
-          if (video && video.currentTime > 0) {
-            onProgressRef.current(video.currentTime, video.duration || 0);
+          if (e.currentTarget.currentTime > 0) {
+            emitProgress(e.currentTarget);
           }
         }}
         onWaiting={() => setBuffering(true)}
-        onPlaying={() => setBuffering(false)}
+        onPlaying={(e) => {
+          setBuffering(false);
+          if (!hasSavedStartRef.current) {
+            hasSavedStartRef.current = true;
+            emitProgress(e.currentTarget);
+          }
+        }}
         onCanPlay={() => setBuffering(false)}
         onLoadedMetadata={(e) => {
           const video = e.currentTarget;
@@ -449,7 +469,9 @@ export function VideoPlayer({
           const video = e.currentTarget;
           setPlaying(false);
           setShowControls(true);
-          onProgressRef.current(video.duration || video.currentTime, video.duration || 0);
+          const safeDuration =
+            Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+          onProgressRef.current(safeDuration || video.currentTime || 0, safeDuration);
         }}
         onError={() => {
           setBuffering(false);
@@ -501,7 +523,10 @@ export function VideoPlayer({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => openInExternalPlayer('outplayer', src)}
+              onClick={() => {
+                emitProgress(videoRef.current);
+                openInExternalPlayer('outplayer', src);
+              }}
               className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e50914] hover:bg-[#f6121d] text-xs font-semibold text-white transition"
             >
               <ExternalLink className="w-3.5 h-3.5" />
@@ -509,7 +534,10 @@ export function VideoPlayer({
             </button>
             <button
               type="button"
-              onClick={() => openInExternalPlayer('vlc', src)}
+              onClick={() => {
+                emitProgress(videoRef.current);
+                openInExternalPlayer('vlc', src);
+              }}
               className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500/25 hover:bg-orange-500/35 border border-orange-400/35 text-xs font-semibold text-orange-100 transition"
             >
               <ExternalLink className="w-3.5 h-3.5" />
