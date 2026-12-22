@@ -1,5 +1,6 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
-import { User as UserIcon } from 'lucide-react';
+import { Loader2, User as UserIcon } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UserDataProvider } from './context/UserDataContext';
 import { Layout } from './components/Layout';
@@ -10,7 +11,18 @@ import { WatchlistPage } from './pages/WatchlistPage';
 import { DetailPage } from './pages/DetailPage';
 import { AddonsPage } from './pages/AddonsPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { PlayerPage } from './pages/PlayerPage';
+
+const PlayerPage = lazy(() =>
+  import('./pages/PlayerPage').then((m) => ({ default: m.PlayerPage }))
+);
+
+function PlayerFallback() {
+  return (
+    <div className="min-h-dvh bg-black flex items-center justify-center">
+      <Loader2 className="w-8 h-8 text-[#e50914] animate-spin" />
+    </div>
+  );
+}
 
 function HeaderAccountButton() {
   const { user, openAuthModal } = useAuth();
@@ -59,7 +71,14 @@ function AppRoutes() {
           <Route path="/title/:type/:id" element={<DetailPage />} />
           <Route path="/addons" element={<AddonsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/watch/:type/:id" element={<PlayerPage />} />
+          <Route
+            path="/watch/:type/:id"
+            element={
+              <Suspense fallback={<PlayerFallback />}>
+                <PlayerPage />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
