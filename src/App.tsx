@@ -8,15 +8,8 @@ import { HomePage } from './pages/HomePage';
 import { SearchPage } from './pages/SearchPage';
 import { WatchlistPage } from './pages/WatchlistPage';
 import { DetailPage } from './pages/DetailPage';
-
-function PageShell({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="pt-24 px-4 md:px-8 max-w-[1440px] mx-auto">
-      <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{title}</h1>
-      <p className="mt-2 text-sm text-slate-400">{description}</p>
-    </div>
-  );
-}
+import { AddonsPage } from './pages/AddonsPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 function HeaderAccountButton() {
   const { user, openAuthModal } = useAuth();
@@ -63,14 +56,8 @@ function AppRoutes() {
           <Route path="/search" element={<SearchPage />} />
           <Route path="/watchlist" element={<WatchlistPage />} />
           <Route path="/title/:type/:id" element={<DetailPage />} />
-          <Route
-            path="/addons"
-            element={<PageShell title="Addons" description="Manage Stremio addons." />}
-          />
-          <Route
-            path="/settings"
-            element={<PageShell title="Settings" description="Account, Debrid, and proxy preferences." />}
-          />
+          <Route path="/addons" element={<AddonsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

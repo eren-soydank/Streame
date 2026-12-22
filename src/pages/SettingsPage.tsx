@@ -1,0 +1,376 @@
+import { useState } from 'react';
+import {
+  Cloud,
+  HardDrive,
+  LogOut,
+  Eye,
+  EyeOff,
+  Save,
+  ShieldCheck,
+  Globe,
+  Loader2,
+  CheckCircle2,
+  AlertTriangle,
+  ExternalLink,
+  Smartphone,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useUserData } from '../context/UserDataContext';
+import { DEBRID_PROVIDERS } from '../services/debrid';
+import { testProxyConnection, type ProxyTestResult } from '../services/proxy';
+import { useInstallPrompt } from '../hooks/useInstallPrompt';
+import type { DebridProvider } from '../types/settings';
+import { Toast } from '../components/Toast';
+
+export function SettingsPage() {
+  const { user, isConfigured, openAuthModal, signOutUser } = useAuth();
+  const { settings, updateSettings, syncStatus } = useUserData();
+  const { canInstall, isInstalled, triggerInstall } = useInstallPrompt();
+
+  const [provider, setProvider] = useState<DebridProvider>(settings.debrid.provider);
+  const [apiKey, setApiKey] = useState(settings.debrid.apiKey);
+  const [cachedOnlyDefault, setCachedOnlyDefault] = useState(settings.debrid.cachedOnlyDefault);
+  const [preferredQuality, setPreferredQuality] = useState(settings.debrid.preferredQuality);
+  const [customProxyUrl, setCustomProxyUrl] = useState(settings.customProxyUrl);
+  const [showKey, setShowKey] = useState(false);
+
+  const [testingProxy, setTestingProxy] = useState(false);
+  const [proxyResult, setProxyResult] = useState<ProxyTestResult | null>(null);
+  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' | 'info' } | null>(null);
+
+  const envProxyUrl = import.meta.env.VITE_CORS_PROXY_URL?.trim() ?? '';
+
+  const handleSaveDebrid = () => {
+    updateSettings((prev) => ({
+      ...prev,
+      debrid: {
+        provider,
+        apiKey: apiKey.trim(),
+        cachedOnlyDefault,
+        preferredQuality,
+      },
+    }));
+    setToast({ message: 'Debrid settings saved', variant: 'success' });
+  };
+
+  const handleSaveProxy = () => {
+    updateSettings({ customProxyUrl: customProxyUrl.trim() });
+    setToast({ message: 'Proxy URL updated', variant: 'success' });
+  };
+
+  const handleTestProxy = async () => {
+    const target = customProxyUrl.trim() || envProxyUrl;
+    setTestingProxy(true);
+    setProxyResult(null);
+    const res = await testProxyConnection(target);
+    setProxyResult(res);
+    setTestingProxy(false);
+  };
+
+  const selectedInfo = DEBRID_PROVIDERS.find((p) => p.id === provider);
+
+  return (
+    <div className="pt-20 md:pt-24 px-4 md:px-8 max-w-4xl mx-auto pb-10 space-y-6">
+      <div>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Settings</h1>
+        <p className="text-xs sm:text-sm text-slate-400 mt-1">
+          Manage your account sync, Debrid credentials, and CORS proxy.
+        </p>
+      </div>
+
+      {/* Account & Sync */}
+      <section className="rounded-2xl bg-[#1c1c24] border border-white/[0.07] p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            {syncStatus === 'synced' ? (
+              <Cloud className="w-5 h-5 text-emerald-400" />
+            ) : syncStatus === 'syncing' ? (
+              <Cloud className="w-5 h-5 text-amber-400 animate-pulse" />
+            ) : (
+              <HardDrive className="w-5 h-5 text-slate-400" />
+            )}
+            <div>
+              <h2 className="text-base font-bold text-white">Account & Sync</h2>
+              <p className="text-xs text-slate-400">
+                {user
+                  ? syncStatus === 'synced'
+                    ? 'Synced with Firestore'
+                    : syncStatus === 'syncing'
+                      ? 'Syncing changes...'
+                      : 'Sync issue detected'
+                  : isConfigured
+                    ? 'Sign in to sync across devices'
+                    : 'Local storage mode'}
+              </p>
+            </div>
+          </div>
+
+          {user ? (
+            <button
+              type="button"
+              onClick={() => void signOutUser()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sign Out
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={openAuthModal}
+              className="px-4 py-2 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-xs font-semibold text-white transition"
+            >
+              Sign In
+            </button>
+          )}
+        </div>
+
+        {user && (
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-[#121218] border border-white/[0.06]">
+            <div className="w-10 h-10 rounded-full overflow-hidden bg-[#e50914] flex items-center justify-center font-bold text-sm shrink-0">
+              {user.photoURL ? (
+                <img src={user.photoURL} alt={user.displayName || 'User'} className="w-full h-full object-cover" />
+              ) : (
+                (user.displayName || user.email || 'U')[0].toUpperCase()
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-white truncate">
+                {user.displayName || 'Streame User'}
+              </p>
+              <p className="text-xs text-slate-400 truncate">{user.email}</p>
+            </div>
+          </div>
+        )}
+
+        {canInstall && !isInstalled && (
+          <button
+            type="button"
+            onClick={() => void triggerInstall()}
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white transition"
+          >
+            <Smartphone className="w-4 h-4" />
+            Install Streame on Home Screen
+          </button>
+        )}
+      </section>
+
+      {/* Debrid Settings */}
+      <section className="rounded-2xl bg-[#1c1c24] border border-white/[0.07] p-5 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <ShieldCheck className="w-5 h-5 text-[#e50914]" />
+          <div>
+            <h2 className="text-base font-bold text-white">Debrid Provider</h2>
+            <p className="text-xs text-slate-400">
+              Store your API key for quick addon setup and cached HTTPS stream filtering.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+          <button
+            type="button"
+            onClick={() => setProvider('none')}
+            className={`px-3 py-2.5 rounded-xl text-xs font-semibold border transition ${
+              provider === 'none'
+                ? 'bg-[#e50914]/15 border-[#e50914] text-white'
+                : 'bg-[#121218] border-white/[0.08] text-slate-300 hover:border-white/25'
+            }`}
+          >
+            None
+          </button>
+          {DEBRID_PROVIDERS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setProvider(p.id)}
+              className={`px-3 py-2.5 rounded-xl text-xs font-semibold border transition ${
+                provider === p.id
+                  ? 'bg-[#e50914]/15 border-[#e50914] text-white'
+                  : 'bg-[#121218] border-white/[0.08] text-slate-300 hover:border-white/25'
+              }`}
+            >
+              {p.name}
+            </button>
+          ))}
+        </div>
+
+        {provider !== 'none' && (
+          <div className="space-y-3 pt-1">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="debrid-key" className="text-xs font-semibold text-slate-300">
+                  {selectedInfo?.name} API Key
+                </label>
+                {selectedInfo && (
+                  <a
+                    href={selectedInfo.apiKeyUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] text-[#ff6b72] hover:underline"
+                  >
+                    Get API key
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+              <div className="relative">
+                <input
+                  id="debrid-key"
+                  type={showKey ? 'text' : 'password'}
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="Paste your API token"
+                  autoComplete="off"
+                  className="w-full pl-4 pr-11 py-2.5 rounded-xl bg-[#121218] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70 font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowKey((s) => !s)}
+                  aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                >
+                  {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {selectedInfo && (
+              <p className="text-[11px] text-slate-400">{selectedInfo.description}</p>
+            )}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/[0.06]">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-white">Default to Cached Only</p>
+              <p className="text-[11px] text-slate-400">
+                Hide uncached raw torrents by default on detail pages
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={cachedOnlyDefault}
+              onClick={() => setCachedOnlyDefault((v) => !v)}
+              className={`relative shrink-0 w-11 h-6 rounded-full transition-colors ${
+                cachedOnlyDefault ? 'bg-[#e50914]' : 'bg-white/15'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                  cachedOnlyDefault ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="preferred-quality" className="text-xs font-semibold text-white">
+              Preferred Quality
+            </label>
+            <select
+              id="preferred-quality"
+              value={preferredQuality}
+              onChange={(e) =>
+                setPreferredQuality(e.target.value as 'all' | '4K' | '1080p' | '720p')
+              }
+              className="px-3 py-1.5 rounded-xl bg-[#121218] border border-white/10 text-xs text-white focus:outline-none focus:border-[#e50914]/70"
+            >
+              <option value="all">All Qualities</option>
+              <option value="4K">4K / 2160p</option>
+              <option value="1080p">1080p</option>
+              <option value="720p">720p</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={handleSaveDebrid}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-xs font-semibold text-white transition"
+          >
+            <Save className="w-3.5 h-3.5" />
+            Save Debrid Settings
+          </button>
+        </div>
+      </section>
+
+      {/* CORS Proxy Settings */}
+      <section className="rounded-2xl bg-[#1c1c24] border border-white/[0.07] p-5 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <Globe className="w-5 h-5 text-sky-400" />
+          <div>
+            <h2 className="text-base font-bold text-white">Cloudflare Worker CORS Proxy</h2>
+            <p className="text-xs text-slate-400">
+              {envProxyUrl
+                ? `Environment default: ${envProxyUrl}`
+                : 'No default proxy configured in environment variables.'}
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="proxy-url" className="block text-xs font-semibold text-slate-300 mb-1.5">
+            Custom Proxy URL Override
+          </label>
+          <input
+            id="proxy-url"
+            type="url"
+            value={customProxyUrl}
+            onChange={(e) => setCustomProxyUrl(e.target.value)}
+            placeholder={envProxyUrl || 'https://streame-cors-proxy.your-subdomain.workers.dev'}
+            className="w-full px-4 py-2.5 rounded-xl bg-[#121218] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
+          />
+        </div>
+
+        {proxyResult && (
+          <div
+            className={`flex items-center gap-2 rounded-xl p-3 text-xs border ${
+              proxyResult.ok
+                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200'
+                : 'bg-amber-500/10 border-amber-500/25 text-amber-200'
+            }`}
+          >
+            {proxyResult.ok ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
+            )}
+            <span>{proxyResult.message}</span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-end gap-2.5">
+          <button
+            type="button"
+            disabled={testingProxy}
+            onClick={() => void handleTestProxy()}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition disabled:opacity-60"
+          >
+            {testingProxy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            Test Connection
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveProxy}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-xs font-semibold text-white transition"
+          >
+            <Save className="w-3.5 h-3.5" />
+            Save Proxy
+          </button>
+        </div>
+      </section>
+
+      {toast && (
+        <Toast
+          message={toast.message}
+          variant={toast.variant}
+          onDismiss={() => setToast(null)}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Star,
@@ -10,9 +10,14 @@ import {
   Play,
   Calendar,
   User as UserIcon,
+  Loader2,
+  Puzzle,
+  AlertCircle,
 } from 'lucide-react';
 import type { Episode, MediaDetail, MediaType } from '../types/media';
+import type { AddonStreamError, StremioStream } from '../types/addon';
 import { getMediaDetail, getSeasonEpisodes } from '../services/catalog';
+import { fetchStreams } from '../services/addons';
 import { useUserData } from '../context/UserDataContext';
 
 function formatRuntime(mins?: number): string | undefined {
@@ -42,7 +47,12 @@ export function DetailPage() {
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [episodesLoading, setEpisodesLoading] = useState(false);
 
-  const { isInWatchlist, toggleWatchlist, getProgress } = useUserData();
+  const { isInWatchlist, toggleWatchlist, getProgress, addons, settings } = useUserData();
+
+  const [streams, setStreams] = useState<Array<{ addonName: string; stream: StremioStream }>>([]);
+  const [streamsLoading, setStreamsLoading] = useState(false);
+  const [streamErrors, setStreamErrors] = useState<AddonStreamError[]>([]);
+  const [matchingStreamAddons, setMatchingStreamAddons] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -95,6 +105,47 @@ export function DetailPage() {
 
     return () => controller.abort();
   }, [detail, selectedSeason, selectedEpisode]);
+
+  useEffect(() => {
+    if (!detail) return;
+    const imdbId = detail.imdbId || (detail.id.startsWith('tt') ? detail.id : undefined);
+    if (!imdbId) {
+      setStreams([]);
+      setStreamErrors([]);
+      setMatchingStreamAddons(0);
+      return;
+    }
+
+    const controller = new AbortController();
+    setStreamsLoading(true);
+    setStreamErrors([]);
+
+    fetchStreams(
+      addons,
+      detail.type,
+      imdbId,
+      detail.type === 'series' ? selectedSeason : undefined,
+      detail.type === 'series' ? selectedEpisode : undefined,
+      settings.customProxyUrl,
+      controller.signal
+    )
+      .then(({ batches, errors, matchingCount }) => {
+        setMatchingStreamAddons(matchingCount);
+        setStreamErrors(errors);
+        const flat = batches.flatMap((b) =>
+          b.streams.map((stream) => ({ addonName: b.addon.manifest.name, stream }))
+        );
+        setStreams(flat);
+        setStreamsLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setStreams([]);
+        setStreamsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [detail, selectedSeason, selectedEpisode, addons, settings.customProxyUrl]);
 
   if (loading) {
     return (
@@ -375,15 +426,76 @@ export function DetailPage() {
           </section>
         )}
 
-        <section id="streams-section" className="scroll-mt-24">
-          <h2 className="text-lg md:text-xl font-bold tracking-tight mb-3">
-            Available Streams
-            {detail.type === 'series' ? ` · S${selectedSeason} E${selectedEpisode}` : ''}
-          </h2>
-          <div className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-6 text-sm text-slate-400">
-            Configure a Stremio stream addon in Addons to resolve playable sources for{' '}
-            <span className="text-white font-medium">{detail.title}</span>.
+        <section id="streams-section" className="scroll-mt-24 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg md:text-xl font-bold tracking-tight">
+              Available Streams
+              {detail.type === 'series' ? ` · S${selectedSeason} E${selectedEpisode}` : ''}
+            </h2>
+            {!streamsLoading && streams.length > 0 && (
+              <span className="text-xs text-slate-400">{streams.length} found</span>
+            )}
           </div>
+
+          {!detail.imdbId && !detail.id.startsWith('tt') ? (
+            <div className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-6 text-sm text-slate-400">
+              No IMDb ID could be resolved for this title. Stremio stream addons require an IMDb ID.
+            </div>
+          ) : streamsLoading ? (
+            <div className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-6 flex items-center gap-3 text-sm text-slate-300">
+              <Loader2 className="w-4 h-4 animate-spin text-[#e50914]" />
+              <span>Searching enabled addons for streams...</span>
+            </div>
+          ) : matchingStreamAddons === 0 ? (
+            <div className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <Puzzle className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold text-white">No stream addons enabled</p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Install a Stremio stream addon (such as Torrentio, MediaFusion, or Comet) to fetch streams.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/addons"
+                className="shrink-0 px-4 py-2 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-white text-xs font-semibold transition text-center"
+              >
+                Manage Addons
+              </Link>
+            </div>
+          ) : streams.length === 0 ? (
+            <div className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-6 text-sm text-slate-400 space-y-2">
+              <p>No streams were returned for this selection.</p>
+              {streamErrors.map((err) => (
+                <div key={err.addonId} className="flex items-center gap-2 text-xs text-amber-300">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {err.addonName}: {err.message}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {streams.slice(0, 30).map((entry, idx) => (
+                <div
+                  key={`${entry.addonName}-${idx}`}
+                  className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-4 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#ff6b72]">{entry.addonName}</p>
+                    <p className="text-sm font-medium text-white truncate mt-0.5">
+                      {entry.stream.title || entry.stream.description || entry.stream.name || 'Stream'}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/10 text-slate-200">
+                    {entry.stream.url ? 'Direct HTTPS' : 'Torrent'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {detail.cast.length > 0 && (

@@ -1,0 +1,10 @@
+{
+  "name": "streame-cors-proxy",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

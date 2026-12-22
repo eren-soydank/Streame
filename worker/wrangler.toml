@@ -1,0 +1,6 @@
+name = "streame-cors-proxy"
+main = "index.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "*"
