@@ -62,23 +62,23 @@ export function AuthModal() {
       onClick={closeAuthModal}
     >
       <div
-        className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto bg-[#14141a] border border-white/10 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 pl-safe pr-safe shadow-2xl shadow-black/60"
+        className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto bg-[#141414] border border-white/[0.1] rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 pl-safe pr-safe shadow-2xl shadow-black/80"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden" aria-hidden="true" />
         <div className="flex items-start justify-between gap-2 mb-5">
           <div className="min-w-0">
-            <h2 className="text-xl font-bold tracking-tight">
+            <h2 className="text-xl font-bold tracking-tight text-white">
               {mode === 'signin' ? 'Welcome back' : 'Create account'}
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Sync your Watchlist, progress, addons, and Debrid settings
+            <p className="text-xs text-neutral-400 mt-0.5">
+              Sync My List, progress, addons, and player preferences
             </p>
           </div>
           <button
             type="button"
             onClick={closeAuthModal}
-            className="w-11 h-11 shrink-0 flex items-center justify-center -mr-2 -mt-1 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="w-11 h-11 shrink-0 flex items-center justify-center -mr-2 -mt-1 rounded-md text-neutral-400 hover:text-white hover:bg-[#242424] transition-colors"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -86,24 +86,24 @@ export function AuthModal() {
         </div>
 
         {!isConfigured ? (
-          <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 p-4 text-sm text-amber-200">
+          <div className="rounded-lg bg-[#1a1a1a] border border-white/[0.08] p-4 text-sm text-neutral-300">
             Firebase credentials are not configured in this environment. Add your{' '}
-            <code className="font-mono text-xs bg-black/30 px-1.5 py-0.5 rounded">
+            <code className="font-mono text-xs bg-black/50 px-1.5 py-0.5 rounded">
               VITE_FIREBASE_*
             </code>{' '}
             keys to enable cloud sync. Your data is still saved locally on this device.
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 p-1 rounded-xl bg-white/[0.05] mb-5">
+            <div className="grid grid-cols-2 p-1 rounded-lg bg-[#0a0a0a] border border-white/[0.06] mb-5">
               <button
                 type="button"
                 onClick={() => {
                   setMode('signin');
                   setError(null);
                 }}
-                className={`min-h-[44px] py-2 text-xs font-semibold rounded-lg transition-colors ${
-                  mode === 'signin' ? 'bg-[#1c1c24] text-white shadow' : 'text-slate-400'
+                className={`min-h-[40px] py-2 text-xs font-semibold rounded-md transition-colors ${
+                  mode === 'signin' ? 'bg-[#242424] text-white' : 'text-neutral-400 hover:text-neutral-200'
                 }`}
               >
                 Sign In
@@ -114,8 +114,8 @@ export function AuthModal() {
                   setMode('signup');
                   setError(null);
                 }}
-                className={`min-h-[44px] py-2 text-xs font-semibold rounded-lg transition-colors ${
-                  mode === 'signup' ? 'bg-[#1c1c24] text-white shadow' : 'text-slate-400'
+                className={`min-h-[40px] py-2 text-xs font-semibold rounded-md transition-colors ${
+                  mode === 'signup' ? 'bg-[#242424] text-white' : 'text-neutral-400 hover:text-neutral-200'
                 }`}
               >
                 Create Account
@@ -123,8 +123,8 @@ export function AuthModal() {
             </div>
 
             {error && (
-              <div className="mb-4 flex items-start gap-2 rounded-xl bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-200">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-400" />
+              <div className="mb-4 flex items-start gap-2 rounded-md bg-[#1a1a1a] border border-[#e50914]/40 p-3 text-xs text-neutral-200">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#e50914]" />
                 <span>{error}</span>
               </div>
             )}
@@ -133,7 +133,7 @@ export function AuthModal() {
               type="button"
               onClick={handleGoogle}
               disabled={submitting}
-              className="w-full min-h-[44px] flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl bg-white text-black font-semibold text-sm hover:bg-slate-100 active:scale-[0.99] transition disabled:opacity-60"
+              className="w-full min-h-[44px] flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-md bg-white text-black font-semibold text-sm hover:bg-neutral-200 active:scale-[0.99] transition disabled:opacity-60"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -172,13 +172,13 @@ export function AuthModal() {
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Display name"
                     autoComplete="name"
-                    className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#1c1c24] border border-white/10 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-md bg-[#1a1a1a] border border-white/[0.08] text-base sm:text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white/30"
                   />
                 </div>
               )}
 
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="email"
                   required
@@ -186,12 +186,12 @@ export function AuthModal() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email address"
                   autoComplete="email"
-                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#1c1c24] border border-white/10 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-md bg-[#1a1a1a] border border-white/[0.08] text-base sm:text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white/30"
                 />
               </div>
 
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   required
@@ -200,14 +200,14 @@ export function AuthModal() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
                   autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl bg-[#1c1c24] border border-white/10 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-md bg-[#1a1a1a] border border-white/[0.08] text-base sm:text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white/30"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#f6121d] text-white font-semibold text-sm transition active:scale-[0.99] disabled:opacity-60"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-md bg-[#e50914] hover:bg-[#f40612] text-white font-semibold text-sm transition active:scale-[0.99] disabled:opacity-60"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {mode === 'signin' ? 'Sign In' : 'Create Account'}

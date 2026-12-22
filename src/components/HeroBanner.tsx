@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Plus, Check, Star } from 'lucide-react';
+import { Play, Plus, Check, Star, Info } from 'lucide-react';
 import type { MediaItem } from '../types/media';
 import { useUserData } from '../context/UserDataContext';
 
@@ -10,94 +10,121 @@ interface HeroBannerProps {
 
 export function HeroBanner({ items }: HeroBannerProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [bgLoaded, setBgLoaded] = useState(false);
+  const [logoErrorId, setLogoErrorId] = useState<string | null>(null);
   const { isInWatchlist, toggleWatchlist } = useUserData();
 
   useEffect(() => {
     if (items.length <= 1) return;
     const interval = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % items.length);
-    }, 8000);
+    }, 8500);
     return () => window.clearInterval(interval);
   }, [items.length]);
 
-  if (items.length === 0) {
+  const activeItem = items[activeIndex] ?? items[0];
+
+  useEffect(() => {
+    setBgLoaded(false);
+  }, [activeItem?.id]);
+
+  if (items.length === 0 || !activeItem) {
     return (
-      <div className="relative w-full min-h-[64dvh] md:min-h-[75dvh] skeleton flex items-end">
-        <div className="w-full max-w-[1440px] mx-auto px-4 md:px-8 pb-12 space-y-3">
-          <div className="h-10 w-64 max-w-full rounded-lg bg-white/10" />
-          <div className="h-4 w-80 max-w-full rounded bg-white/10" />
+      <div className="relative w-full min-h-[68dvh] md:min-h-[78dvh] bg-[#0a0a0a] flex items-end overflow-hidden">
+        <div className="absolute inset-0 skeleton" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+        <div className="relative z-10 w-full max-w-[1600px] mx-auto page-gutter pb-12 space-y-3.5">
+          <div className="h-12 w-64 max-w-full rounded-md bg-white/[0.08] animate-pulse" />
+          <div className="h-4 w-48 max-w-full rounded bg-white/[0.06] animate-pulse" />
+          <div className="h-4 w-80 max-w-full rounded bg-white/[0.06] animate-pulse" />
           <div className="flex gap-3 pt-2">
-            <div className="h-11 w-32 rounded-xl bg-white/15" />
-            <div className="h-11 w-36 rounded-xl bg-white/10" />
+            <div className="h-11 w-28 rounded-md bg-white/[0.12] animate-pulse" />
+            <div className="h-11 w-32 rounded-md bg-white/[0.08] animate-pulse" />
           </div>
         </div>
       </div>
     );
   }
 
-  const item = items[activeIndex] ?? items[0];
-  const saved = isInWatchlist(item.type, item.id);
-  const detailPath = `/title/${item.type}/${encodeURIComponent(item.id)}`;
+  const saved = isInWatchlist(activeItem.type, activeItem.id);
+  const detailPath = `/title/${activeItem.type}/${encodeURIComponent(activeItem.id)}`;
+  const showLogo = Boolean(activeItem.logo && logoErrorId !== activeItem.id);
+  const metaParts: string[] = [];
+  if (activeItem.year) metaParts.push(activeItem.year);
+  if (activeItem.type === 'series') metaParts.push('Series');
+  if (activeItem.genres && activeItem.genres.length > 0) {
+    metaParts.push(...activeItem.genres.slice(0, 2));
+  }
 
   return (
-    <section className="relative w-full min-h-[64dvh] md:min-h-[76dvh] flex items-end overflow-hidden bg-[#0b0b0f]">
-      {item.backdrop || item.poster ? (
-        <img
-          key={item.id}
-          src={item.backdrop || item.poster}
-          alt={item.title}
-          className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700"
-        />
-      ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-[#2a0b10] via-[#12121a] to-[#0b0b0f]" />
+    <section className="relative w-full min-h-[68dvh] md:min-h-[78dvh] flex items-end overflow-hidden bg-black">
+      {!bgLoaded && (
+        <div className="absolute inset-0 skeleton" aria-hidden="true" />
       )}
 
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0f] via-[#0b0b0f]/45 to-[#0b0b0f]/30" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#0b0b0f]/90 via-[#0b0b0f]/35 to-transparent" />
+      {activeItem.backdrop || activeItem.poster ? (
+        <img
+          key={activeItem.id}
+          src={activeItem.backdrop || activeItem.poster}
+          alt={activeItem.title}
+          onLoad={() => setBgLoaded(true)}
+          onError={() => setBgLoaded(true)}
+          className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
+            bgLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      ) : (
+        <div className="absolute inset-0 bg-[#0a0a0a]" />
+      )}
 
-      <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 md:px-8 pb-10 md:pb-14 pt-[calc(6.5rem+env(safe-area-inset-top,0px))]">
+      {/* Smooth black gradients into pure black canvas */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/25 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/35 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black to-transparent pointer-events-none" />
+
+      <div className="relative z-10 w-full max-w-[1600px] mx-auto page-gutter pb-10 md:pb-14 pt-[calc(6.5rem+env(safe-area-inset-top,0px))]">
         <div className="max-w-xl">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-200 mb-3">
-            <span className="px-2 py-0.5 rounded bg-[#e50914] text-white font-semibold uppercase tracking-wider text-[10px]">
-              {item.type === 'series' ? 'Series' : 'Movie'}
-            </span>
-            {item.rating && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/50 backdrop-blur-md text-amber-300 font-semibold">
-                <Star className="w-3 h-3 fill-amber-300" />
-                {item.rating.toFixed(1)}
+          {showLogo ? (
+            <img
+              key={`${activeItem.id}-logo`}
+              src={activeItem.logo}
+              alt={activeItem.title}
+              onError={() => setLogoErrorId(activeItem.id)}
+              className="max-h-20 sm:max-h-24 md:max-h-32 max-w-[min(320px,78vw)] w-auto object-contain object-left mb-4 drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]"
+            />
+          ) : (
+            <h1 className="text-3xl sm:text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.03] text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
+              {activeItem.title}
+            </h1>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs md:text-sm font-medium text-neutral-300">
+            {activeItem.rating && (
+              <span className="inline-flex items-center gap-1 text-white font-semibold">
+                <Star className="w-3.5 h-3.5 fill-[#e50914] text-[#e50914]" />
+                {activeItem.rating.toFixed(1)}
               </span>
             )}
-            {item.year && (
-              <span className="px-2 py-0.5 rounded bg-black/40 backdrop-blur-md text-slate-200">
-                {item.year}
-              </span>
-            )}
-            {(item.genres ?? []).slice(0, 3).map((genre) => (
-              <span
-                key={genre}
-                className="px-2 py-0.5 rounded bg-white/10 backdrop-blur-md text-slate-200"
-              >
-                {genre}
+            {metaParts.map((part) => (
+              <span key={part} className="inline-flex items-center gap-2.5">
+                <span className="text-neutral-600" aria-hidden="true">·</span>
+                <span>{part}</span>
               </span>
             ))}
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.05] text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]">
-            {item.title}
-          </h1>
-
-          {item.overview && (
-            <p className="mt-3 text-sm md:text-base text-slate-200/90 leading-relaxed line-clamp-3 drop-shadow">
-              {item.overview}
+          {activeItem.overview && (
+            <p className="mt-3 text-sm md:text-[15px] text-neutral-300/95 leading-relaxed line-clamp-2 sm:line-clamp-3 drop-shadow">
+              {activeItem.overview}
             </p>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3">
             <Link
               to={detailPath}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#e50914] hover:bg-[#f6121d] active:scale-[0.98] text-white font-semibold text-sm shadow-lg shadow-red-950/50 transition"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-md bg-white hover:bg-neutral-200 active:scale-[0.98] text-black font-semibold text-sm transition"
             >
-              <Play className="w-4 h-4 fill-white" />
+              <Play className="w-4 h-4 fill-black" />
               <span>Play</span>
             </Link>
 
@@ -105,26 +132,30 @@ export function HeroBanner({ items }: HeroBannerProps) {
               type="button"
               onClick={() =>
                 toggleWatchlist({
-                  id: item.id,
-                  imdbId: item.imdbId,
-                  tmdbId: item.tmdbId,
-                  type: item.type,
-                  title: item.title,
-                  year: item.year,
-                  rating: item.rating,
-                  poster: item.poster,
-                  backdrop: item.backdrop,
+                  id: activeItem.id,
+                  imdbId: activeItem.imdbId,
+                  tmdbId: activeItem.tmdbId,
+                  type: activeItem.type,
+                  title: activeItem.title,
+                  year: activeItem.year,
+                  rating: activeItem.rating,
+                  poster: activeItem.poster,
+                  backdrop: activeItem.backdrop,
                 })
               }
-              className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl backdrop-blur-md font-semibold text-sm border transition active:scale-[0.98] ${
-                saved
-                  ? 'bg-white/20 border-white/30 text-white'
-                  : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
-              }`}
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-[#242424]/80 hover:bg-[#333333]/90 backdrop-blur-md border border-white/[0.12] text-white font-semibold text-sm transition active:scale-[0.98]"
             >
               {saved ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-              <span>{saved ? 'In Watchlist' : 'Watchlist'}</span>
+              <span>{saved ? 'In My List' : 'My List'}</span>
             </button>
+
+            <Link
+              to={detailPath}
+              aria-label={`More info about ${activeItem.title}`}
+              className="min-h-[44px] min-w-[44px] hidden sm:inline-flex items-center justify-center rounded-md bg-[#1a1a1a]/75 hover:bg-[#242424]/90 backdrop-blur-md border border-white/[0.08] text-neutral-200 hover:text-white transition"
+            >
+              <Info className="w-4 h-4" />
+            </Link>
           </div>
         </div>
 
@@ -139,8 +170,8 @@ export function HeroBanner({ items }: HeroBannerProps) {
                 className="min-h-[44px] px-1 flex items-center justify-center"
               >
                 <span
-                  className={`block h-1.5 rounded-full transition-all duration-300 ${
-                    idx === activeIndex ? 'w-8 bg-[#e50914]' : 'w-2.5 bg-white/30 hover:bg-white/60'
+                  className={`block h-[3px] rounded-full transition-all duration-300 ${
+                    idx === activeIndex ? 'w-7 bg-[#e50914]' : 'w-2.5 bg-white/25 hover:bg-white/55'
                   }`}
                 />
               </button>

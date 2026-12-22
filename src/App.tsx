@@ -35,7 +35,7 @@ function HeaderAccountButton() {
         className="min-w-[44px] min-h-[44px] flex items-center justify-center"
         aria-label="Account settings"
       >
-        <span className="w-9 h-9 rounded-full overflow-hidden ring-1 ring-white/20 hover:ring-[#e50914] transition flex items-center justify-center bg-[#e50914]/90 text-xs font-bold text-white">
+        <span className="w-8 h-8 md:w-9 md:h-9 rounded-md overflow-hidden ring-1 ring-white/[0.12] hover:ring-[#e50914] transition flex items-center justify-center bg-[#b91c1c] text-xs font-bold text-white">
           {user.photoURL ? (
             <img
               src={user.photoURL}
@@ -54,9 +54,9 @@ function HeaderAccountButton() {
     <button
       type="button"
       onClick={openAuthModal}
-      className="min-h-[44px] flex items-center gap-1.5 px-3.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-xs font-semibold text-white transition"
+      className="min-h-[40px] flex items-center gap-1.5 px-3.5 rounded-md bg-[#1a1a1a]/90 hover:bg-[#242424] border border-white/[0.08] text-xs font-medium text-white transition"
     >
-      <UserIcon className="w-3.5 h-3.5" />
+      <UserIcon className="w-3.5 h-3.5 text-neutral-300" />
       <span>Sign In</span>
     </button>
   );

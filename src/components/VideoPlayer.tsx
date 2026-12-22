@@ -505,17 +505,17 @@ export function VideoPlayer({
 
       {/* Codec Failure Banner */}
       {codecWarning && (
-        <div className="absolute top-[calc(4.5rem+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-40 w-[calc(100vw-2rem)] sm:w-max sm:max-w-xl flex flex-col gap-2.5 px-4 py-3 rounded-2xl bg-[#1c1710]/95 border border-amber-500/40 backdrop-blur-xl shadow-2xl">
+        <div className="absolute top-[calc(4.5rem+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-40 w-[calc(100vw-2rem)] sm:w-max sm:max-w-xl flex flex-col gap-2.5 px-4 py-3 rounded-lg bg-[#141414]/95 border border-white/[0.12] backdrop-blur-xl shadow-2xl">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0 flex-1">
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="text-xs text-amber-100 leading-snug">{codecWarning}</span>
+              <AlertTriangle className="w-4 h-4 text-[#e50914] shrink-0" />
+              <span className="text-xs text-neutral-200 leading-snug">{codecWarning}</span>
             </div>
             <button
               type="button"
               onClick={() => setCodecWarning(null)}
               aria-label="Dismiss warning"
-              className="w-8 h-8 -mr-1 -mt-1 shrink-0 flex items-center justify-center rounded-lg text-slate-400 hover:text-white"
+              className="w-8 h-8 -mr-1 -mt-1 shrink-0 flex items-center justify-center rounded-md text-neutral-400 hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
@@ -527,7 +527,7 @@ export function VideoPlayer({
                 emitProgress(videoRef.current);
                 openInExternalPlayer('outplayer', src);
               }}
-              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e50914] hover:bg-[#f6121d] text-xs font-semibold text-white transition"
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white hover:bg-neutral-200 text-xs font-semibold text-black transition"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Outplayer
@@ -538,7 +538,7 @@ export function VideoPlayer({
                 emitProgress(videoRef.current);
                 openInExternalPlayer('vlc', src);
               }}
-              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-500/25 hover:bg-orange-500/35 border border-orange-400/35 text-xs font-semibold text-orange-100 transition"
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#242424] hover:bg-[#333333] border border-white/[0.1] text-xs font-semibold text-white transition"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               VLC
@@ -546,9 +546,9 @@ export function VideoPlayer({
             <button
               type="button"
               onClick={() => void handleCopyUrl()}
-              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-xs font-semibold text-white transition"
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1a1a] hover:bg-[#242424] border border-white/[0.1] text-xs font-semibold text-neutral-200 transition"
             >
-              {copiedUrl ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedUrl ? <Check className="w-3.5 h-3.5 text-white" /> : <Copy className="w-3.5 h-3.5" />}
               {copiedUrl ? 'Copied' : 'Copy URL'}
             </button>
           </div>
@@ -614,31 +614,31 @@ export function VideoPlayer({
                 className="w-11 h-11 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md transition"
               >
                 {copiedUrl ? (
-                  <Check className="w-5 h-5 text-emerald-400" />
+                  <Check className="w-5 h-5 text-white" />
                 ) : (
                   <Copy className="w-5 h-5" />
                 )}
               </button>
 
               {openMenu === 'subtitles' && (
-                <div className="absolute right-0 top-13 w-[min(16rem,calc(100vw-2rem))] max-h-[min(58dvh,18rem)] overflow-y-auto rounded-2xl bg-[#14141c]/95 border border-white/15 backdrop-blur-xl shadow-2xl p-2 space-y-1">
-                  <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <div className="absolute right-0 top-13 w-[min(16rem,calc(100vw-2rem))] max-h-[min(58dvh,18rem)] overflow-y-auto rounded-lg bg-[#141414]/95 border border-white/[0.12] backdrop-blur-xl shadow-2xl p-2 space-y-1">
+                  <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
                     Subtitles
                   </p>
                   {subError && (
-                    <p className="px-2.5 py-1 text-[11px] text-amber-300">{subError}</p>
+                    <p className="px-2.5 py-1 text-[11px] text-neutral-200">{subError}</p>
                   )}
                   <button
                     type="button"
                     onClick={() => void selectSubtitle(null)}
-                    className={`w-full min-h-[44px] text-left px-3 py-2 rounded-xl text-xs font-medium transition ${
-                      !selectedSubId ? 'bg-[#e50914] text-white' : 'text-slate-200 hover:bg-white/10'
+                    className={`w-full min-h-[40px] text-left px-3 py-2 rounded-md text-xs font-medium transition ${
+                      !selectedSubId ? 'bg-[#e50914] text-white' : 'text-neutral-200 hover:bg-[#242424]'
                     }`}
                   >
                     Off
                   </button>
                   {subtitles.length === 0 ? (
-                    <p className="px-3 py-2 text-xs text-slate-400">
+                    <p className="px-3 py-2 text-xs text-neutral-400">
                       No subtitle tracks available. Install OpenSubtitles v3 in Addons.
                     </p>
                   ) : (
@@ -647,10 +647,10 @@ export function VideoPlayer({
                         key={track.id}
                         type="button"
                         onClick={() => void selectSubtitle(track)}
-                        className={`w-full min-h-[44px] text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between gap-2 transition ${
+                        className={`w-full min-h-[40px] text-left px-3 py-2 rounded-md text-xs font-medium flex items-center justify-between gap-2 transition ${
                           selectedSubId === track.id
                             ? 'bg-[#e50914] text-white'
-                            : 'text-slate-200 hover:bg-white/10'
+                            : 'text-neutral-200 hover:bg-[#242424]'
                         }`}
                       >
                         <span className="truncate">{track.label}</span>
@@ -666,8 +666,8 @@ export function VideoPlayer({
               )}
 
               {openMenu === 'speed' && (
-                <div className="absolute right-0 top-13 w-36 max-h-[min(58dvh,18rem)] overflow-y-auto rounded-2xl bg-[#14141c]/95 border border-white/15 backdrop-blur-xl shadow-2xl p-2 space-y-1">
-                  <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <div className="absolute right-0 top-13 w-36 max-h-[min(58dvh,18rem)] overflow-y-auto rounded-lg bg-[#141414]/95 border border-white/[0.12] backdrop-blur-xl shadow-2xl p-2 space-y-1">
+                  <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
                     Speed
                   </p>
                   {SPEEDS.map((s) => (
@@ -675,8 +675,8 @@ export function VideoPlayer({
                       key={s}
                       type="button"
                       onClick={() => handleSpeedChange(s)}
-                      className={`w-full min-h-[44px] text-left px-3 py-2 rounded-xl text-xs font-semibold transition ${
-                        speed === s ? 'bg-[#e50914] text-white' : 'text-slate-200 hover:bg-white/10'
+                      className={`w-full min-h-[40px] text-left px-3 py-2 rounded-md text-xs font-semibold transition ${
+                        speed === s ? 'bg-[#e50914] text-white' : 'text-neutral-200 hover:bg-[#242424]'
                       }`}
                     >
                       {s}x
@@ -703,12 +703,12 @@ export function VideoPlayer({
             type="button"
             onClick={togglePlay}
             aria-label={playing ? 'Pause' : 'Play'}
-            className="w-16 h-16 sm:w-20 sm:h-20 [@media(max-height:500px)]:w-14 [@media(max-height:500px)]:h-14 rounded-full bg-[#e50914]/90 hover:bg-[#f6121d] flex items-center justify-center shadow-2xl shadow-red-950/60 active:scale-95 transition"
+            className="w-16 h-16 sm:w-20 sm:h-20 [@media(max-height:500px)]:w-14 [@media(max-height:500px)]:h-14 rounded-full bg-white hover:bg-neutral-200 text-black flex items-center justify-center shadow-2xl shadow-black/70 active:scale-95 transition"
           >
             {playing ? (
-              <Pause className="w-8 h-8 sm:w-9 sm:h-9 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:h-7 fill-white" />
+              <Pause className="w-8 h-8 sm:w-9 sm:h-9 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:h-7 fill-black" />
             ) : (
-              <Play className="w-8 h-8 sm:w-9 sm:h-9 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:h-7 fill-white ml-0.5" />
+              <Play className="w-8 h-8 sm:w-9 sm:h-9 [@media(max-height:500px)]:w-7 [@media(max-height:500px)]:h-7 fill-black ml-0.5" />
             )}
           </button>
 

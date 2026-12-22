@@ -297,6 +297,28 @@ export async function getTmdbDetails(
   };
 }
 
+export async function getTmdbLogo(
+  mediaType: 'movie' | 'tv',
+  tmdbId: number,
+  signal?: AbortSignal
+): Promise<string | undefined> {
+  const data = await tmdbFetch<{
+    logos?: Array<{
+      file_path: string;
+      iso_639_1?: string | null;
+      vote_average?: number;
+    }>;
+  }>(`/${mediaType}/${tmdbId}/images`, { include_image_language: 'en,null' }, signal);
+
+  const logos = data.logos ?? [];
+  if (logos.length === 0) return undefined;
+  const preferred =
+    logos.find((l) => l.iso_639_1 === 'en') ??
+    logos.find((l) => !l.iso_639_1) ??
+    logos[0];
+  return preferred ? imgUrl(preferred.file_path, 'w500') : undefined;
+}
+
 export async function getTmdbSeason(
   tmdbId: number,
   seasonNumber: number,

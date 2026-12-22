@@ -77,24 +77,24 @@ export function SearchPage() {
   };
 
   return (
-    <div className="pt-[calc(4.5rem+env(safe-area-inset-top,0px))] md:pt-24 px-4 md:px-8 max-w-[1440px] mx-auto pb-8">
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-16 z-30 -mx-4 px-4 md:mx-0 md:px-0 py-3 bg-[#0b0b0f]/90 backdrop-blur-xl">
+    <div className="pt-[calc(4.5rem+env(safe-area-inset-top,0px))] md:pt-24 max-w-[1600px] mx-auto pb-8">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-16 z-30 page-gutter py-3 bg-black/92 backdrop-blur-xl border-b border-white/[0.06]">
         <div className="relative">
-          <SearchIcon className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <SearchIcon className="w-5 h-5 text-neutral-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search movies, series, titles..."
             autoFocus
-            className="w-full min-h-[44px] pl-12 pr-12 py-3 rounded-2xl bg-[#1c1c24] border border-white/10 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e50914]/70 focus:ring-2 focus:ring-[#e50914]/20 transition"
+            className="w-full min-h-[44px] pl-12 pr-12 py-3 rounded-lg bg-[#141414] border border-white/[0.08] text-base text-white placeholder:text-neutral-500 focus:outline-none focus:border-white/30 transition"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-md text-neutral-400 hover:text-white hover:bg-white/10 transition"
             >
               <X className="w-4 h-4" />
             </button>
@@ -111,10 +111,10 @@ export function SearchPage() {
               key={tab.id}
               type="button"
               onClick={() => setTypeFilter(tab.id)}
-              className={`min-h-[44px] px-5 rounded-full text-xs font-semibold transition shrink-0 ${
+              className={`min-h-[40px] px-4 rounded-md text-xs font-semibold border transition shrink-0 ${
                 typeFilter === tab.id
-                  ? 'bg-[#e50914] text-white'
-                  : 'bg-[#1c1c24] text-slate-300 hover:bg-white/10 border border-white/[0.06]'
+                  ? 'bg-white text-black border-white'
+                  : 'bg-[#1a1a1a] text-neutral-300 hover:bg-[#242424] border-white/[0.08]'
               }`}
             >
               {tab.label}
@@ -123,90 +123,92 @@ export function SearchPage() {
         </div>
       </div>
 
-      {!hasSearched && !loading && (
-        <div className="mt-8">
-          {recent.length > 0 ? (
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-slate-300 flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-slate-400" />
-                  Recent Searches
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRecent([]);
-                    saveRecent([]);
-                  }}
-                  className="text-xs text-slate-400 hover:text-white transition"
-                >
-                  Clear all
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {recent.map((term) => (
-                  <div
-                    key={term}
-                    className="inline-flex items-center gap-0.5 rounded-full bg-[#1c1c24] border border-white/[0.06] pl-4 pr-1 min-h-[40px]"
+      <div className="page-gutter">
+        {!hasSearched && !loading && (
+          <div className="mt-8">
+            {recent.length > 0 ? (
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-sm font-semibold text-neutral-300 flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-neutral-500" />
+                    Recent Searches
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRecent([]);
+                      saveRecent([]);
+                    }}
+                    className="min-h-[36px] px-2 text-xs text-neutral-400 hover:text-white transition"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setQuery(term)}
-                      className="text-xs text-slate-200 hover:text-white py-2"
+                    Clear all
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {recent.map((term) => (
+                    <div
+                      key={term}
+                      className="inline-flex items-center gap-0.5 rounded-md bg-[#141414] border border-white/[0.08] pl-3.5 pr-1 min-h-[40px]"
                     >
-                      {term}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeRecent(term)}
-                      aria-label={`Remove ${term}`}
-                      className="w-8 h-8 flex items-center justify-center rounded-full text-slate-500 hover:text-white"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
+                      <button
+                        type="button"
+                        onClick={() => setQuery(term)}
+                        className="text-xs text-neutral-200 hover:text-white py-2"
+                      >
+                        {term}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeRecent(term)}
+                        aria-label={`Remove ${term}`}
+                        className="w-8 h-8 flex items-center justify-center rounded text-neutral-500 hover:text-white"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-[#1c1c24] border border-white/[0.06] flex items-center justify-center mb-4">
-                <Film className="w-6 h-6 text-slate-400" />
+            ) : (
+              <div className="flex flex-col items-center justify-center py-24 text-center">
+                <div className="w-14 h-14 rounded-xl bg-[#141414] border border-white/[0.08] flex items-center justify-center mb-4">
+                  <Film className="w-6 h-6 text-neutral-400" />
+                </div>
+                <p className="text-base font-semibold text-white">Find your next watch</p>
+                <p className="text-xs text-neutral-400 mt-1 max-w-xs">
+                  Search movies and series across TMDB and Cinemeta.
+                </p>
               </div>
-              <p className="text-base font-semibold text-white">Find your next watch</p>
-              <p className="text-xs text-slate-400 mt-1 max-w-xs">
-                Search across movies and series powered by TMDB and Cinemeta.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
 
-      {loading && (
-        <div className="mt-6 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 md:gap-4">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="space-y-2">
-              <div className="aspect-[2/3] rounded-xl skeleton" />
-              <div className="h-3.5 w-4/5 rounded skeleton" />
-            </div>
-          ))}
-        </div>
-      )}
+        {loading && (
+          <div className="mt-6 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3 md:gap-4">
+            {Array.from({ length: 14 }).map((_, i) => (
+              <div key={i} className="space-y-2">
+                <div className="aspect-[2/3] rounded-lg skeleton" />
+                <div className="h-3.5 w-4/5 rounded skeleton" />
+              </div>
+            ))}
+          </div>
+        )}
 
-      {!loading && hasSearched && results.length === 0 && (
-        <div className="py-20 text-center">
-          <p className="text-base font-semibold text-white">No results for “{debouncedQuery.trim()}”</p>
-          <p className="text-xs text-slate-400 mt-1">Try another title or switch the filter to All.</p>
-        </div>
-      )}
+        {!loading && hasSearched && results.length === 0 && (
+          <div className="py-24 text-center">
+            <p className="text-base font-semibold text-white">No results for “{debouncedQuery.trim()}”</p>
+            <p className="text-xs text-neutral-400 mt-1">Try another title or switch the filter to All.</p>
+          </div>
+        )}
 
-      {!loading && results.length > 0 && (
-        <div className="mt-6 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 md:gap-4">
-          {results.map((item) => (
-            <MediaCard key={`${item.type}-${item.id}`} item={item} />
-          ))}
-        </div>
-      )}
+        {!loading && results.length > 0 && (
+          <div className="mt-6 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3 md:gap-4">
+            {results.map((item) => (
+              <MediaCard key={`${item.type}-${item.id}`} item={item} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

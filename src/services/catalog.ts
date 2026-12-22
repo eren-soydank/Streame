@@ -4,6 +4,7 @@ import {
   findTmdbByImdbId,
   getTmdbDetails,
   getTmdbExternalIds,
+  getTmdbLogo,
   getTmdbPopular,
   getTmdbSeason,
   getTmdbTopRated,
@@ -67,9 +68,22 @@ export async function getHomeCatalogs(signal?: AbortSignal): Promise<HomeCatalog
         topMovies.slice(0, 10).flatMap((m, i) => (topSeries[i] ? [m, topSeries[i]] : [m]))
       );
 
-      const heroItems = trendingMovies.filter((m) => m.backdrop).slice(0, 5);
+      const rawHero = trendingMovies.filter((m) => m.backdrop).slice(0, 5);
+      const baseHero = rawHero.length > 0 ? rawHero : trendingMovies.slice(0, 5);
+      const logoResults = await Promise.allSettled(
+        baseHero.map((item) =>
+          item.tmdbId
+            ? getTmdbLogo(item.type === 'series' ? 'tv' : 'movie', item.tmdbId, signal)
+            : Promise.resolve(undefined)
+        )
+      );
+      const heroItems = baseHero.map((item, idx) => {
+        const res = logoResults[idx];
+        return res.status === 'fulfilled' && res.value ? { ...item, logo: res.value } : item;
+      });
+
       const result: HomeCatalogs = {
-        heroItems: heroItems.length > 0 ? heroItems : trendingMovies.slice(0, 5),
+        heroItems,
         trendingMovies: trendingMovies.slice(0, 20),
         popularSeries: popularSeries.slice(0, 20),
         topRated: topRated.slice(0, 20),

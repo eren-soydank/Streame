@@ -40,20 +40,20 @@ export function HomePage() {
   }, []);
 
   return (
-    <div className="pb-6">
+    <div className="bg-black pb-6">
       <HeroBanner items={catalogs?.heroItems ?? []} />
 
       {error && (
-        <div className="max-w-[1440px] mx-auto px-4 md:px-8 my-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-red-500/10 border border-red-500/25 text-sm text-red-200">
+        <div className="max-w-[1600px] mx-auto page-gutter my-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-lg bg-[#141414] border border-white/[0.08] text-sm text-neutral-200">
             <div className="flex items-center gap-2.5">
-              <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+              <AlertCircle className="w-5 h-5 text-[#e50914] shrink-0" />
               <span>{error}</span>
             </div>
             <button
               type="button"
               onClick={() => load()}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
+              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md bg-[#242424] hover:bg-[#333333] text-white text-xs font-semibold transition"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Retry
@@ -62,7 +62,7 @@ export function HomePage() {
         </div>
       )}
 
-      <div className="relative z-10 -mt-4 md:-mt-6 space-y-2">
+      <div className="relative z-10 -mt-2 md:-mt-6 space-y-2 md:space-y-4">
         {sortedContinueWatching.length > 0 && (
           <MediaCarousel title="Continue Watching">
             {sortedContinueWatching.map((item) => (

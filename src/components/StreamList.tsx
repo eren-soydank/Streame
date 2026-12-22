@@ -27,19 +27,6 @@ interface StreamListProps {
   onCopyUrl: (stream: ParsedStream) => void;
 }
 
-function resolutionBadgeClass(resolution: ParsedStream['resolution']): string {
-  switch (resolution) {
-    case '4K':
-      return 'bg-amber-500/20 text-amber-200 border-amber-400/35';
-    case '1080p':
-      return 'bg-sky-500/20 text-sky-200 border-sky-400/35';
-    case '720p':
-      return 'bg-slate-500/20 text-slate-200 border-slate-400/30';
-    default:
-      return 'bg-white/10 text-slate-300 border-white/10';
-  }
-}
-
 export function StreamList({
   streams,
   defaultPlayer,
@@ -79,10 +66,10 @@ export function StreamList({
 
   if (streams.length === 0) {
     return (
-      <div className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-8 text-center">
+      <div className="rounded-lg bg-[#141414] border border-white/[0.08] p-8 text-center">
         <p className="text-sm font-semibold text-white">No streams match your filters</p>
-        <p className="text-xs text-slate-400 mt-1">
-          Try clearing the resolution, HDR, or Cached Only filters above.
+        <p className="text-xs text-neutral-400 mt-1">
+          Try clearing the resolution, HDR, or Cached filters above.
         </p>
       </div>
     );
@@ -103,10 +90,10 @@ export function StreamList({
         return (
           <div
             key={stream.id}
-            className={`group rounded-2xl border p-3.5 sm:p-4 transition ${
+            className={`group rounded-lg border p-3.5 sm:p-4 transition ${
               playable
-                ? 'bg-[#1c1c24] border-white/[0.08] hover:border-[#e50914]/60 hover:bg-[#221a1d]'
-                : 'bg-[#15151b] border-white/[0.05] opacity-75'
+                ? 'bg-[#141414] border-white/[0.08] hover:bg-[#1a1a1a] hover:border-white/20'
+                : 'bg-[#0a0a0a] border-white/[0.06] opacity-70'
             }`}
           >
             <div className="flex items-start justify-between gap-3">
@@ -114,9 +101,11 @@ export function StreamList({
                 <div className="flex flex-wrap items-center gap-1.5">
                   {stream.resolution !== 'Unknown' && (
                     <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${resolutionBadgeClass(
-                        stream.resolution
-                      )}`}
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                        stream.resolution === '4K'
+                          ? 'bg-white text-black border-white'
+                          : 'bg-[#242424] text-neutral-200 border-white/[0.08]'
+                      }`}
                     >
                       {stream.resolution}
                     </span>
@@ -125,41 +114,41 @@ export function StreamList({
                   {stream.hdrFormats.map((hdr) => (
                     <span
                       key={hdr}
-                      className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-500/20 text-purple-200 border border-purple-400/35"
+                      className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#242424] text-neutral-200 border border-white/[0.08]"
                     >
                       {hdr}
                     </span>
                   ))}
 
                   {stream.isCached && (
-                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">
-                      <Zap className="w-2.5 h-2.5" />
+                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#1a1a1a] text-white border border-white/20">
+                      <Zap className="w-2.5 h-2.5 text-[#e50914]" />
                       {stream.debridTag || 'Cached'}
                     </span>
                   )}
 
                   {playable && !stream.isCached && (
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#1a1a1a] text-neutral-300 border border-white/[0.08]">
                       Direct HTTPS
                     </span>
                   )}
 
                   {stream.isTorrentOnly && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-200 border border-amber-500/25">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-[#1a1a1a] text-neutral-400 border border-white/[0.08]">
                       <AlertTriangle className="w-2.5 h-2.5" />
                       Raw Torrent
                     </span>
                   )}
 
                   {stream.sizeLabel && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-white/[0.07] text-slate-200">
-                      <HardDrive className="w-2.5 h-2.5 text-slate-400" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-[#1a1a1a] text-neutral-300">
+                      <HardDrive className="w-2.5 h-2.5 text-neutral-500" />
                       {stream.sizeLabel}
                     </span>
                   )}
 
                   {stream.codec && (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-white/[0.06] text-slate-300">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#1a1a1a] text-neutral-400">
                       {stream.codec}
                     </span>
                   )}
@@ -167,14 +156,14 @@ export function StreamList({
                   {stream.audioTags.map((tag) => (
                     <span
                       key={tag}
-                      className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-white/[0.06] text-slate-300"
+                      className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#1a1a1a] text-neutral-400"
                     >
                       {tag}
                     </span>
                   ))}
 
                   {typeof stream.seeders === 'number' && (
-                    <span className="inline-flex items-center gap-0.5 text-[10px] text-slate-400 ml-0.5">
+                    <span className="inline-flex items-center gap-0.5 text-[10px] text-neutral-500 ml-0.5">
                       <Users className="w-2.5 h-2.5" />
                       {stream.seeders}
                     </span>
@@ -185,7 +174,7 @@ export function StreamList({
                   <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2 break-all sm:break-words">
                     {stream.displayTitle}
                   </p>
-                  <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+                  <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
                     {stream.addonName}
                     {stream.subtitleText && stream.subtitleText !== stream.addonName
                       ? ` · ${stream.subtitleText}`
@@ -194,8 +183,8 @@ export function StreamList({
                 </div>
 
                 {stream.isTorrentOnly && (
-                  <p className="text-[10px] text-amber-300/80">
-                    Browsers cannot play raw infoHash torrents directly. Configure a Debrid provider in Settings for cached HTTPS links.
+                  <p className="text-[10px] text-neutral-500">
+                    Browsers cannot play raw infoHash torrents directly. Configure a Debrid provider in Settings for direct links.
                   </p>
                 )}
               </div>
@@ -212,9 +201,9 @@ export function StreamList({
                       onPlayStream(stream);
                     }}
                     aria-label={`Play with ${primaryLabel}`}
-                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 rounded-xl bg-[#e50914] hover:bg-[#f6121d] active:scale-95 text-white text-xs font-semibold shadow-lg shadow-red-950/40 transition"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 rounded-md bg-white hover:bg-neutral-200 active:scale-95 text-black text-xs font-semibold transition"
                   >
-                    <Play className="w-4 h-4 fill-white" />
+                    <Play className="w-4 h-4 fill-black" />
                     <span className="hidden sm:inline">{primaryLabel}</span>
                   </button>
                 ) : stream.magnetUrl ? (
@@ -223,7 +212,7 @@ export function StreamList({
                     onClick={() => onCopyMagnet(stream)}
                     title="Copy magnet link"
                     aria-label="Copy magnet link"
-                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 rounded-md bg-[#242424] hover:bg-[#333333] text-neutral-200 text-xs font-semibold transition"
                   >
                     <Copy className="w-4 h-4" />
                     <span className="hidden sm:inline">Magnet</span>
@@ -237,25 +226,25 @@ export function StreamList({
                 <button
                   type="button"
                   onClick={() => launchExternal('outplayer', stream)}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 border border-white/[0.08] text-[11px] font-semibold text-slate-200 hover:text-white active:scale-95 transition"
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1a1a] hover:bg-[#242424] border border-white/[0.08] text-[11px] font-medium text-neutral-300 hover:text-white active:scale-95 transition"
                 >
-                  <ExternalLink className="w-3 h-3 text-slate-300" />
+                  <ExternalLink className="w-3 h-3" />
                   Outplayer
                 </button>
                 <button
                   type="button"
                   onClick={() => launchExternal('vlc', stream)}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 border border-white/[0.08] text-[11px] font-semibold text-slate-200 hover:text-white active:scale-95 transition"
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1a1a] hover:bg-[#242424] border border-white/[0.08] text-[11px] font-medium text-neutral-300 hover:text-white active:scale-95 transition"
                 >
-                  <ExternalLink className="w-3 h-3 text-orange-400" />
+                  <ExternalLink className="w-3 h-3" />
                   VLC
                 </button>
                 <button
                   type="button"
                   onClick={() => onCopyUrl(stream)}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 border border-white/[0.08] text-[11px] font-semibold text-slate-200 hover:text-white active:scale-95 transition"
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1a1a] hover:bg-[#242424] border border-white/[0.08] text-[11px] font-medium text-neutral-300 hover:text-white active:scale-95 transition"
                 >
-                  <Copy className="w-3 h-3 text-slate-300" />
+                  <Copy className="w-3 h-3" />
                   Copy URL
                 </button>
               </div>
