@@ -1,10 +1,14 @@
-import { Play, Zap, HardDrive, Copy, Users, AlertTriangle } from 'lucide-react';
+import { Play, Zap, HardDrive, Copy, Users, AlertTriangle, ExternalLink } from 'lucide-react';
 import type { ParsedStream } from '../types/addon';
+import type { DefaultPlayerOption } from '../types/settings';
+import { openInExternalPlayer } from '../services/externalPlayer';
 
 interface StreamListProps {
   streams: ParsedStream[];
+  defaultPlayer: DefaultPlayerOption;
   onPlayStream: (stream: ParsedStream) => void;
   onCopyMagnet: (stream: ParsedStream) => void;
+  onCopyUrl: (stream: ParsedStream) => void;
 }
 
 function resolutionBadgeClass(resolution: ParsedStream['resolution']): string {
@@ -20,7 +24,13 @@ function resolutionBadgeClass(resolution: ParsedStream['resolution']): string {
   }
 }
 
-export function StreamList({ streams, onPlayStream, onCopyMagnet }: StreamListProps) {
+export function StreamList({
+  streams,
+  defaultPlayer,
+  onPlayStream,
+  onCopyMagnet,
+  onCopyUrl,
+}: StreamListProps) {
   if (streams.length === 0) {
     return (
       <div className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-8 text-center">
@@ -32,10 +42,17 @@ export function StreamList({ streams, onPlayStream, onCopyMagnet }: StreamListPr
     );
   }
 
+  const primaryLabel =
+    defaultPlayer === 'outplayer'
+      ? 'Outplayer'
+      : defaultPlayer === 'vlc'
+        ? 'VLC'
+        : 'Play';
+
   return (
     <div className="space-y-2.5">
       {streams.map((stream) => {
-        const playable = stream.isDirectPlayable;
+        const playable = stream.isDirectPlayable && Boolean(stream.url);
 
         return (
           <div
@@ -142,11 +159,11 @@ export function StreamList({ streams, onPlayStream, onCopyMagnet }: StreamListPr
                   <button
                     type="button"
                     onClick={() => onPlayStream(stream)}
-                    aria-label="Play stream"
+                    aria-label={`Play with ${primaryLabel}`}
                     className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 rounded-xl bg-[#e50914] hover:bg-[#f6121d] active:scale-95 text-white text-xs font-semibold shadow-lg shadow-red-950/40 transition"
                   >
                     <Play className="w-4 h-4 fill-white" />
-                    <span className="hidden sm:inline">Play</span>
+                    <span className="hidden sm:inline">{primaryLabel}</span>
                   </button>
                 ) : stream.magnetUrl ? (
                   <button
@@ -162,6 +179,35 @@ export function StreamList({ streams, onPlayStream, onCopyMagnet }: StreamListPr
                 ) : null}
               </div>
             </div>
+
+            {playable && stream.url && (
+              <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openInExternalPlayer('outplayer', stream.url!)}
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 border border-white/[0.08] text-[11px] font-semibold text-slate-200 hover:text-white active:scale-95 transition"
+                >
+                  <ExternalLink className="w-3 h-3 text-slate-300" />
+                  Outplayer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openInExternalPlayer('vlc', stream.url!)}
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 border border-white/[0.08] text-[11px] font-semibold text-slate-200 hover:text-white active:scale-95 transition"
+                >
+                  <ExternalLink className="w-3 h-3 text-orange-400" />
+                  VLC
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onCopyUrl(stream)}
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 border border-white/[0.08] text-[11px] font-semibold text-slate-200 hover:text-white active:scale-95 transition"
+                >
+                  <Copy className="w-3 h-3 text-slate-300" />
+                  Copy URL
+                </button>
+              </div>
+            )}
           </div>
         );
       })}

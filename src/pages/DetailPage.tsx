@@ -25,6 +25,7 @@ import type { StreamFilterState } from '../types/settings';
 import { getMediaDetail, getSeasonEpisodes } from '../services/catalog';
 import { fetchStreams, fetchSubtitles } from '../services/addons';
 import { filterAndSortStreams, parseStream } from '../services/streamParser';
+import { copyTextSafe, openInExternalPlayer } from '../services/externalPlayer';
 import { useUserData } from '../context/UserDataContext';
 import { StreamFilters } from '../components/StreamFilters';
 import { StreamList } from '../components/StreamList';
@@ -565,8 +566,17 @@ export function DetailPage() {
 
               <StreamList
                 streams={filteredStreams}
+                defaultPlayer={settings.defaultPlayer}
                 onPlayStream={(stream) => {
                   if (!stream.url) return;
+                  if (settings.defaultPlayer === 'outplayer') {
+                    openInExternalPlayer('outplayer', stream.url);
+                    return;
+                  }
+                  if (settings.defaultPlayer === 'vlc') {
+                    openInExternalPlayer('vlc', stream.url);
+                    return;
+                  }
                   const state: PlayerNavigationState = {
                     mediaId: detail.id,
                     imdbId: detail.imdbId,
@@ -587,14 +597,25 @@ export function DetailPage() {
                 }}
                 onCopyMagnet={(stream) => {
                   if (!stream.magnetUrl) return;
-                  navigator.clipboard
-                    .writeText(stream.magnetUrl)
-                    .then(() =>
-                      setToast({ message: 'Magnet link copied to clipboard', variant: 'success' })
-                    )
-                    .catch(() =>
-                      setToast({ message: 'Unable to copy magnet link', variant: 'error' })
-                    );
+                  void copyTextSafe(stream.magnetUrl).then((ok) =>
+                    setToast({
+                      message: ok
+                        ? 'Magnet link copied to clipboard'
+                        : 'Unable to copy magnet link',
+                      variant: ok ? 'success' : 'error',
+                    })
+                  );
+                }}
+                onCopyUrl={(stream) => {
+                  if (!stream.url) return;
+                  void copyTextSafe(stream.url).then((ok) =>
+                    setToast({
+                      message: ok
+                        ? 'Stream URL copied to clipboard'
+                        : 'Unable to copy stream URL',
+                      variant: ok ? 'success' : 'error',
+                    })
+                  );
                 }}
               />
             </div>

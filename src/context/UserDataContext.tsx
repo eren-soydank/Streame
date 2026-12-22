@@ -221,7 +221,8 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       (v) =>
         v.debrid.provider !== 'none' ||
         Boolean(v.debrid.apiKey) ||
-        Boolean(v.customProxyUrl),
+        Boolean(v.customProxyUrl) ||
+        v.defaultPlayer !== 'inline',
       (v) => {
         if (v && typeof v === 'object') {
           const merged: AppSettings = {

@@ -13,13 +13,15 @@ import {
   AlertTriangle,
   ExternalLink,
   Smartphone,
+  PlayCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useUserData } from '../context/UserDataContext';
 import { DEBRID_PROVIDERS } from '../services/debrid';
+import { DEFAULT_PLAYER_OPTIONS } from '../services/externalPlayer';
 import { testProxyConnection, type ProxyTestResult } from '../services/proxy';
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
-import type { DebridProvider } from '../types/settings';
+import type { DebridProvider, DefaultPlayerOption } from '../types/settings';
 import { Toast } from '../components/Toast';
 
 export function SettingsPage() {
@@ -65,6 +67,11 @@ export function SettingsPage() {
     const res = await testProxyConnection(target);
     setProxyResult(res);
     setTestingProxy(false);
+  };
+
+  const handleDefaultPlayerChange = (next: DefaultPlayerOption, label: string) => {
+    updateSettings({ defaultPlayer: next });
+    setToast({ message: `Default player set to ${label}`, variant: 'success' });
   };
 
   const selectedInfo = DEBRID_PROVIDERS.find((p) => p.id === provider);
@@ -153,6 +160,43 @@ export function SettingsPage() {
             Install Streame on Home Screen
           </button>
         )}
+      </section>
+
+      {/* Default Player */}
+      <section className="rounded-2xl bg-[#1c1c24] border border-white/[0.07] p-5 space-y-4">
+        <div className="flex items-start gap-2.5">
+          <PlayCircle className="w-5 h-5 text-[#e50914] shrink-0 mt-0.5" />
+          <div>
+            <h2 className="text-base font-bold text-white">Default Player</h2>
+            <p className="text-xs text-slate-400">
+              Choose where direct HTTPS streams open when you tap Play. Synced across devices.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {DEFAULT_PLAYER_OPTIONS.map((option) => {
+            const active = settings.defaultPlayer === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleDefaultPlayerChange(option.id, option.label)}
+                className={`min-h-[44px] text-left p-3.5 rounded-xl border transition ${
+                  active
+                    ? 'bg-[#e50914]/15 border-[#e50914] text-white'
+                    : 'bg-[#121218] border-white/[0.08] text-slate-300 hover:border-white/25'
+                }`}
+              >
+                <p className="text-xs font-bold text-white">{option.label}</p>
+                <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+                  {option.description}
+                </p>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* Debrid Settings */}

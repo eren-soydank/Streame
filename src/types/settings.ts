@@ -12,9 +12,12 @@ export interface DebridSettings {
   preferredQuality: 'all' | '4K' | '1080p' | '720p';
 }
 
+export type DefaultPlayerOption = 'inline' | 'outplayer' | 'vlc';
+
 export interface AppSettings {
   debrid: DebridSettings;
   customProxyUrl: string;
+  defaultPlayer: DefaultPlayerOption;
 }
 
 export type StreamSortOption = 'quality' | 'size-desc' | 'size-asc';
@@ -34,4 +37,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
     preferredQuality: 'all',
   },
   customProxyUrl: '',
+  defaultPlayer: 'inline',
 };
