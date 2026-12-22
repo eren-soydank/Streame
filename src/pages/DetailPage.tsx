@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -15,10 +15,20 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import type { Episode, MediaDetail, MediaType } from '../types/media';
-import type { AddonStreamError, StremioStream } from '../types/addon';
+import type {
+  AddonStreamError,
+  ParsedStream,
+  PlayerNavigationState,
+  SubtitleTrack,
+} from '../types/addon';
+import type { StreamFilterState } from '../types/settings';
 import { getMediaDetail, getSeasonEpisodes } from '../services/catalog';
-import { fetchStreams } from '../services/addons';
+import { fetchStreams, fetchSubtitles } from '../services/addons';
+import { filterAndSortStreams, parseStream } from '../services/streamParser';
 import { useUserData } from '../context/UserDataContext';
+import { StreamFilters } from '../components/StreamFilters';
+import { StreamList } from '../components/StreamList';
+import { Toast } from '../components/Toast';
 
 function formatRuntime(mins?: number): string | undefined {
   if (!mins || mins <= 0) return undefined;
@@ -49,10 +59,24 @@ export function DetailPage() {
 
   const { isInWatchlist, toggleWatchlist, getProgress, addons, settings } = useUserData();
 
-  const [streams, setStreams] = useState<Array<{ addonName: string; stream: StremioStream }>>([]);
+  const [parsedStreams, setParsedStreams] = useState<ParsedStream[]>([]);
   const [streamsLoading, setStreamsLoading] = useState(false);
   const [streamErrors, setStreamErrors] = useState<AddonStreamError[]>([]);
   const [matchingStreamAddons, setMatchingStreamAddons] = useState(0);
+  const [subtitles, setSubtitles] = useState<SubtitleTrack[]>([]);
+  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' | 'info' } | null>(null);
+
+  const [filters, setFilters] = useState<StreamFilterState>({
+    cachedOnly: settings.debrid.cachedOnlyDefault,
+    resolution: settings.debrid.preferredQuality,
+    hdrOnly: false,
+    sortBy: 'quality',
+  });
+
+  const filteredStreams = useMemo(
+    () => filterAndSortStreams(parsedStreams, filters),
+    [parsedStreams, filters]
+  );
 
   useEffect(() => {
     if (!id) return;
@@ -110,7 +134,8 @@ export function DetailPage() {
     if (!detail) return;
     const imdbId = detail.imdbId || (detail.id.startsWith('tt') ? detail.id : undefined);
     if (!imdbId) {
-      setStreams([]);
+      setParsedStreams([]);
+      setSubtitles([]);
       setStreamErrors([]);
       setMatchingStreamAddons(0);
       return;
@@ -120,12 +145,15 @@ export function DetailPage() {
     setStreamsLoading(true);
     setStreamErrors([]);
 
+    const seasonArg = detail.type === 'series' ? selectedSeason : undefined;
+    const episodeArg = detail.type === 'series' ? selectedEpisode : undefined;
+
     fetchStreams(
       addons,
       detail.type,
       imdbId,
-      detail.type === 'series' ? selectedSeason : undefined,
-      detail.type === 'series' ? selectedEpisode : undefined,
+      seasonArg,
+      episodeArg,
       settings.customProxyUrl,
       controller.signal
     )
@@ -133,16 +161,28 @@ export function DetailPage() {
         setMatchingStreamAddons(matchingCount);
         setStreamErrors(errors);
         const flat = batches.flatMap((b) =>
-          b.streams.map((stream) => ({ addonName: b.addon.manifest.name, stream }))
+          b.streams.map((stream, idx) => parseStream(stream, b.addon, idx))
         );
-        setStreams(flat);
+        setParsedStreams(flat);
         setStreamsLoading(false);
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        setStreams([]);
+        setParsedStreams([]);
         setStreamsLoading(false);
       });
+
+    fetchSubtitles(
+      addons,
+      detail.type,
+      imdbId,
+      seasonArg,
+      episodeArg,
+      settings.customProxyUrl,
+      controller.signal
+    )
+      .then((tracks) => setSubtitles(tracks))
+      .catch(() => {});
 
     return () => controller.abort();
   }, [detail, selectedSeason, selectedEpisode, addons, settings.customProxyUrl]);
@@ -258,7 +298,7 @@ export function DetailPage() {
                 )}
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 backdrop-blur-md">
                   <Subtitles className="w-3 h-3 text-slate-300" />
-                  Subtitles ready
+                  {subtitles.length > 0 ? `${subtitles.length} Subtitles` : 'Subtitles'}
                 </span>
                 {(detail.genres ?? []).map((g) => (
                   <span
@@ -432,9 +472,6 @@ export function DetailPage() {
               Available Streams
               {detail.type === 'series' ? ` · S${selectedSeason} E${selectedEpisode}` : ''}
             </h2>
-            {!streamsLoading && streams.length > 0 && (
-              <span className="text-xs text-slate-400">{streams.length} found</span>
-            )}
           </div>
 
           {!detail.imdbId && !detail.id.startsWith('tt') ? (
@@ -464,7 +501,7 @@ export function DetailPage() {
                 Manage Addons
               </Link>
             </div>
-          ) : streams.length === 0 ? (
+          ) : parsedStreams.length === 0 ? (
             <div className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-6 text-sm text-slate-400 space-y-2">
               <p>No streams were returned for this selection.</p>
               {streamErrors.map((err) => (
@@ -477,23 +514,61 @@ export function DetailPage() {
               ))}
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {streams.slice(0, 30).map((entry, idx) => (
-                <div
-                  key={`${entry.addonName}-${idx}`}
-                  className="rounded-2xl bg-[#1c1c24] border border-white/[0.06] p-4 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#ff6b72]">{entry.addonName}</p>
-                    <p className="text-sm font-medium text-white truncate mt-0.5">
-                      {entry.stream.title || entry.stream.description || entry.stream.name || 'Stream'}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/10 text-slate-200">
-                    {entry.stream.url ? 'Direct HTTPS' : 'Torrent'}
-                  </span>
+            <div className="space-y-4">
+              <StreamFilters
+                filters={filters}
+                onChange={setFilters}
+                totalCount={parsedStreams.length}
+                visibleCount={filteredStreams.length}
+              />
+
+              {streamErrors.length > 0 && (
+                <div className="space-y-1">
+                  {streamErrors.map((err) => (
+                    <div key={err.addonId} className="flex items-center gap-1.5 text-[11px] text-amber-300">
+                      <AlertCircle className="w-3 h-3 shrink-0" />
+                      <span>
+                        {err.addonName}: {err.message}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
+
+              <StreamList
+                streams={filteredStreams}
+                onPlayStream={(stream) => {
+                  if (!stream.url) return;
+                  const state: PlayerNavigationState = {
+                    mediaId: detail.id,
+                    imdbId: detail.imdbId,
+                    tmdbId: detail.tmdbId,
+                    type: detail.type,
+                    title: detail.title,
+                    poster: detail.poster,
+                    backdrop: detail.backdrop,
+                    season: detail.type === 'series' ? selectedSeason : undefined,
+                    episode: detail.type === 'series' ? selectedEpisode : undefined,
+                    episodeTitle: currentEpisode?.title,
+                    streamUrl: stream.url,
+                    streamName: `${stream.resolution !== 'Unknown' ? `${stream.resolution} · ` : ''}${stream.addonName}`,
+                    subtitles,
+                    resumeTime: activeProgress?.currentTime ?? 0,
+                  };
+                  navigate(`/watch/${detail.type}/${encodeURIComponent(detail.id)}`, { state });
+                }}
+                onCopyMagnet={(stream) => {
+                  if (!stream.magnetUrl) return;
+                  navigator.clipboard
+                    .writeText(stream.magnetUrl)
+                    .then(() =>
+                      setToast({ message: 'Magnet link copied to clipboard', variant: 'success' })
+                    )
+                    .catch(() =>
+                      setToast({ message: 'Unable to copy magnet link', variant: 'error' })
+                    );
+                }}
+              />
             </div>
           )}
         </section>
@@ -526,6 +601,14 @@ export function DetailPage() {
           </section>
         )}
       </div>
+
+      {toast && (
+        <Toast
+          message={toast.message}
+          variant={toast.variant}
+          onDismiss={() => setToast(null)}
+        />
+      )}
     </div>
   );
 }

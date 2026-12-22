@@ -10,6 +10,7 @@ import { WatchlistPage } from './pages/WatchlistPage';
 import { DetailPage } from './pages/DetailPage';
 import { AddonsPage } from './pages/AddonsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { PlayerPage } from './pages/PlayerPage';
 
 function HeaderAccountButton() {
   const { user, openAuthModal } = useAuth();
@@ -58,6 +59,7 @@ function AppRoutes() {
           <Route path="/title/:type/:id" element={<DetailPage />} />
           <Route path="/addons" element={<AddonsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/watch/:type/:id" element={<PlayerPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
