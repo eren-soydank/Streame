@@ -4,6 +4,10 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { UserDataProvider } from './context/UserDataContext';
 import { Layout } from './components/Layout';
 import { AuthModal } from './components/AuthModal';
+import { HomePage } from './pages/HomePage';
+import { SearchPage } from './pages/SearchPage';
+import { WatchlistPage } from './pages/WatchlistPage';
+import { DetailPage } from './pages/DetailPage';
 
 function PageShell({ title, description }: { title: string; description: string }) {
   return (
@@ -26,7 +30,11 @@ function HeaderAccountButton() {
         aria-label="Account settings"
       >
         {user.photoURL ? (
-          <img src={user.photoURL} alt={user.displayName || 'Profile'} className="w-full h-full object-cover" />
+          <img
+            src={user.photoURL}
+            alt={user.displayName || 'Profile'}
+            className="w-full h-full object-cover"
+          />
         ) : (
           initial
         )}
@@ -51,18 +59,10 @@ function AppRoutes() {
     <>
       <Layout headerRight={<HeaderAccountButton />}>
         <Routes>
-          <Route
-            path="/"
-            element={<PageShell title="Streame" description="Your cinematic library is ready." />}
-          />
-          <Route
-            path="/search"
-            element={<PageShell title="Search" description="Discover movies and series." />}
-          />
-          <Route
-            path="/watchlist"
-            element={<PageShell title="Watchlist" description="Titles saved for later." />}
-          />
+          <Route path="/" element={<HomePage />} />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/watchlist" element={<WatchlistPage />} />
+          <Route path="/title/:type/:id" element={<DetailPage />} />
           <Route
             path="/addons"
             element={<PageShell title="Addons" description="Manage Stremio addons." />}
