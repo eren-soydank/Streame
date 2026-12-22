@@ -1,5 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { User as UserIcon } from 'lucide-react';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { UserDataProvider } from './context/UserDataContext';
 import { Layout } from './components/Layout';
+import { AuthModal } from './components/AuthModal';
 
 function PageShell({ title, description }: { title: string; description: string }) {
   return (
@@ -10,10 +14,42 @@ function PageShell({ title, description }: { title: string; description: string 
   );
 }
 
-export default function App() {
+function HeaderAccountButton() {
+  const { user, openAuthModal } = useAuth();
+
+  if (user) {
+    const initial = (user.displayName || user.email || 'U')[0].toUpperCase();
+    return (
+      <Link
+        to="/settings"
+        className="w-8 h-8 rounded-full overflow-hidden ring-1 ring-white/20 hover:ring-[#e50914] transition flex items-center justify-center bg-[#e50914]/90 text-xs font-bold text-white"
+        aria-label="Account settings"
+      >
+        {user.photoURL ? (
+          <img src={user.photoURL} alt={user.displayName || 'Profile'} className="w-full h-full object-cover" />
+        ) : (
+          initial
+        )}
+      </Link>
+    );
+  }
+
   return (
-    <BrowserRouter>
-      <Layout>
+    <button
+      type="button"
+      onClick={openAuthModal}
+      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-xs font-semibold text-white transition"
+    >
+      <UserIcon className="w-3.5 h-3.5" />
+      <span>Sign In</span>
+    </button>
+  );
+}
+
+function AppRoutes() {
+  return (
+    <>
+      <Layout headerRight={<HeaderAccountButton />}>
         <Routes>
           <Route
             path="/"
@@ -38,6 +74,19 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
+      <AuthModal />
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <UserDataProvider>
+          <AppRoutes />
+        </UserDataProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
