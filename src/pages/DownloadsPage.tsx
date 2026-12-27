@@ -12,7 +12,11 @@ import {
 } from 'lucide-react';
 import { useUserData } from '../context/UserDataContext';
 import { openInExternalPlayer, copyTextSafe } from '../services/externalPlayer';
-import { isIosDevice, triggerDirectDownload } from '../services/downloads';
+import {
+  isIosDevice,
+  openUrlInNewBrowserContext,
+  triggerDirectDownload,
+} from '../services/downloads';
 import { Toast } from '../components/Toast';
 import type { DownloadItem } from '../types/media';
 
@@ -214,6 +218,11 @@ export function DownloadsPage() {
   const [toast, setToast] = useState<{
     message: string;
     variant: 'success' | 'error' | 'info';
+    actionLabel?: string;
+    onAction?: () => void;
+    secondaryActionLabel?: string;
+    onSecondaryAction?: () => void;
+    durationMs?: number;
   } | null>(null);
 
   const showIosHint = useMemo(() => isIosDevice(), []);
@@ -224,7 +233,29 @@ export function DownloadsPage() {
   );
 
   const handleSaveFile = (item: DownloadItem) => {
-    triggerDirectDownload(item.streamUrl, item.filename);
+    const { isIosStandalone } = triggerDirectDownload(item.streamUrl, item.filename);
+    if (isIosStandalone) {
+      setToast({
+        message: 'Opening in Safari sheet. Copy the URL or open directly if the page stays blank.',
+        variant: 'info',
+        durationMs: 9000,
+        actionLabel: 'Copy Download URL',
+        onAction: () => {
+          void copyTextSafe(item.streamUrl).then((ok) =>
+            setToast({
+              message: ok ? 'Download URL copied to clipboard' : 'Unable to copy download URL',
+              variant: ok ? 'success' : 'error',
+            })
+          );
+        },
+        secondaryActionLabel: 'Open in Safari',
+        onSecondaryAction: () => {
+          openUrlInNewBrowserContext(item.streamUrl);
+        },
+      });
+      return;
+    }
+
     setToast({
       message: 'Download started — check your browser Downloads.',
       variant: 'success',
@@ -320,6 +351,11 @@ export function DownloadsPage() {
         <Toast
           message={toast.message}
           variant={toast.variant}
+          actionLabel={toast.actionLabel}
+          onAction={toast.onAction}
+          secondaryActionLabel={toast.secondaryActionLabel}
+          onSecondaryAction={toast.onSecondaryAction}
+          durationMs={toast.durationMs}
           onDismiss={() => setToast(null)}
         />
       )}

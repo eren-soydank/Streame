@@ -1,4 +1,5 @@
 import type { MediaType } from '../types/media';
+import { isValidHttpStreamUrl } from './externalPlayer';
 
 const ALLOWED_EXTENSIONS = new Set(['.mkv', '.mp4', '.mov', '.webm', '.m4v', '.avi']);
 
@@ -56,21 +57,93 @@ export function buildDownloadFilename(input: BuildDownloadFilenameInput): string
   return `${parts.join(' - ')}${ext}`;
 }
 
-export function triggerDirectDownload(streamUrl: string, filename: string): void {
+export function isIosDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/iphone|ipad|ipod/i.test(ua)) return true;
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+}
+
+export function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  return Boolean(
+    nav.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches
+  );
+}
+
+export function isIosStandalonePwa(): boolean {
+  return isIosDevice() && isStandalonePwa();
+}
+
+/**
+ * Opens a direct HTTP/HTTPS URL strictly in a separate browser context (new tab /
+ * SFSafariViewController sheet on iOS PWA) without ever replacing the SPA window.
+ */
+export function openUrlInNewBrowserContext(url: string): boolean {
+  const cleanUrl = url.trim();
+  if (!isValidHttpStreamUrl(cleanUrl)) {
+    return false;
+  }
+
+  try {
+    const opened = window.open(cleanUrl, '_blank', 'noopener,noreferrer');
+    if (opened) {
+      return true;
+    }
+  } catch {
+    // Fall through to temporary _blank anchor
+  }
+
   const anchor = document.createElement('a');
-  anchor.href = streamUrl;
+  anchor.href = cleanUrl;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  window.setTimeout(() => {
+    if (anchor.parentNode) {
+      anchor.parentNode.removeChild(anchor);
+    }
+  }, 0);
+  return true;
+}
+
+export interface TriggerDownloadResult {
+  started: boolean;
+  isIosStandalone: boolean;
+}
+
+export function triggerDirectDownload(
+  streamUrl: string,
+  filename: string
+): TriggerDownloadResult {
+  const cleanUrl = streamUrl.trim();
+  if (!isValidHttpStreamUrl(cleanUrl)) {
+    return { started: false, isIosStandalone: isIosStandalonePwa() };
+  }
+
+  // On iOS Home Screen standalone PWA, clicking an <a download> to a cross-origin CDN
+  // (e.g. tb-cdn.st) hijacks the standalone WebView and leaves the app on a white screen.
+  // Open it in a separate browser context (Safari sheet) so the SPA remains intact underneath.
+  if (isIosStandalonePwa()) {
+    openUrlInNewBrowserContext(cleanUrl);
+    return { started: true, isIosStandalone: true };
+  }
+
+  const anchor = document.createElement('a');
+  anchor.href = cleanUrl;
   anchor.download = filename;
   anchor.target = '_blank';
   anchor.rel = 'noopener noreferrer';
   anchor.style.display = 'none';
   document.body.appendChild(anchor);
   anchor.click();
-  document.body.removeChild(anchor);
-}
-
-export function isIosDevice(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent || '';
-  if (/iphone|ipad|ipod/i.test(ua)) return true;
-  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  window.setTimeout(() => {
+    if (anchor.parentNode) {
+      anchor.parentNode.removeChild(anchor);
+    }
+  }, 0);
+  return { started: true, isIosStandalone: false };
 }

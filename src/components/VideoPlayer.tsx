@@ -82,6 +82,7 @@ export function VideoPlayer({
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hideTimerRef = useRef<number | null>(null);
+  const stallTimerRef = useRef<number | null>(null);
   const lastTapRef = useRef<{ time: number; side: 'left' | 'right' } | null>(null);
   const hasSeekedResumeRef = useRef(false);
   const hasSavedStartRef = useRef(false);
@@ -129,6 +130,13 @@ export function VideoPlayer({
     }, 3500);
   }, [openMenu]);
 
+  const clearStallTimer = useCallback(() => {
+    if (stallTimerRef.current !== null) {
+      window.clearTimeout(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+  }, []);
+
   const revealControls = useCallback(() => {
     setShowControls(true);
     scheduleHide();
@@ -148,6 +156,7 @@ export function VideoPlayer({
     if (!video || !src) return;
 
     enforceInlineVideoAttributes(video);
+    clearStallTimer();
     hasSeekedResumeRef.current = false;
     hasSavedStartRef.current = false;
     setCodecWarning(null);
@@ -177,6 +186,7 @@ export function VideoPlayer({
     });
 
     return () => {
+      clearStallTimer();
       if (hls) {
         hls.destroy();
       }
@@ -184,7 +194,7 @@ export function VideoPlayer({
         emitProgress(video);
       }
     };
-  }, [src, emitProgress]);
+  }, [src, emitProgress, clearStallTimer]);
 
   // Periodic save every 15s + visibilitychange
   useEffect(() => {
@@ -433,6 +443,7 @@ export function VideoPlayer({
           }
         }}
         onPause={(e) => {
+          clearStallTimer();
           setPlaying(false);
           setShowControls(true);
           if (e.currentTarget.currentTime > 0) {
@@ -440,14 +451,39 @@ export function VideoPlayer({
           }
         }}
         onWaiting={() => setBuffering(true)}
+        onStalled={(e) => {
+          const video = e.currentTarget;
+          setBuffering(true);
+          clearStallTimer();
+          if (video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+            setBuffering(false);
+            setPlaying(false);
+            setShowControls(true);
+            setCodecWarning('Stream unavailable in browser — open in Outplayer, VLC, or copy URL');
+            return;
+          }
+          stallTimerRef.current = window.setTimeout(() => {
+            const current = videoRef.current;
+            if (!current || current.paused) return;
+            setBuffering(false);
+            setShowControls(true);
+            setCodecWarning(
+              'Playback stalled or codec not supported — open in Outplayer, VLC, or copy URL'
+            );
+          }, 8000);
+        }}
         onPlaying={(e) => {
+          clearStallTimer();
           setBuffering(false);
           if (!hasSavedStartRef.current) {
             hasSavedStartRef.current = true;
             emitProgress(e.currentTarget);
           }
         }}
-        onCanPlay={() => setBuffering(false)}
+        onCanPlay={() => {
+          clearStallTimer();
+          setBuffering(false);
+        }}
         onLoadedMetadata={(e) => {
           const video = e.currentTarget;
           const dur = video.duration || 0;
@@ -459,6 +495,7 @@ export function VideoPlayer({
           hasSeekedResumeRef.current = true;
         }}
         onTimeUpdate={(e) => {
+          clearStallTimer();
           const video = e.currentTarget;
           setCurrentTime(video.currentTime);
           if (video.buffered.length > 0) {
@@ -466,6 +503,7 @@ export function VideoPlayer({
           }
         }}
         onEnded={(e) => {
+          clearStallTimer();
           const video = e.currentTarget;
           setPlaying(false);
           setShowControls(true);
@@ -474,9 +512,11 @@ export function VideoPlayer({
           onProgressRef.current(safeDuration || video.currentTime || 0, safeDuration);
         }}
         onError={() => {
+          clearStallTimer();
           setBuffering(false);
           setPlaying(false);
-          setCodecWarning('Codec not supported in browser — Copy stream URL');
+          setShowControls(true);
+          setCodecWarning('Codec not supported in browser — open in Outplayer, VLC, or copy URL');
         }}
       >
         {subBlobUrl && (

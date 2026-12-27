@@ -24,6 +24,7 @@ import { getMediaDetail, getSeasonEpisodes } from '../services/catalog';
 import { fetchStreams, fetchSubtitles } from '../services/addons';
 import { filterAndSortStreams, parseStream } from '../services/streamParser';
 import { copyTextSafe, openInExternalPlayer } from '../services/externalPlayer';
+import { openUrlInNewBrowserContext } from '../services/downloads';
 import { useUserData } from '../context/UserDataContext';
 import { StreamFilters } from '../components/StreamFilters';
 import { StreamList } from '../components/StreamList';
@@ -65,7 +66,15 @@ export function DetailPage() {
   const [streamErrors, setStreamErrors] = useState<AddonStreamError[]>([]);
   const [matchingStreamAddons, setMatchingStreamAddons] = useState(0);
   const [subtitles, setSubtitles] = useState<SubtitleTrack[]>([]);
-  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' | 'info' } | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    variant: 'success' | 'error' | 'info';
+    actionLabel?: string;
+    onAction?: () => void;
+    secondaryActionLabel?: string;
+    onSecondaryAction?: () => void;
+    durationMs?: number;
+  } | null>(null);
 
   const [filters, setFilters] = useState<StreamFilterState>({
     cachedOnly: settings.debrid.cachedOnlyDefault,
@@ -625,13 +634,37 @@ export function DetailPage() {
                     })
                   );
                 }}
-                onDownloadStarted={() =>
+                onDownloadStarted={({ streamUrl, isIosStandalone }) => {
+                  if (isIosStandalone) {
+                    setToast({
+                      message:
+                        'Saved to Downloads. In iOS PWA, copy the link or open in Safari if the sheet stays blank.',
+                      variant: 'info',
+                      durationMs: 9000,
+                      actionLabel: 'Copy Download URL',
+                      onAction: () => {
+                        void copyTextSafe(streamUrl).then((ok) =>
+                          setToast({
+                            message: ok
+                              ? 'Download URL copied to clipboard'
+                              : 'Unable to copy download URL',
+                            variant: ok ? 'success' : 'error',
+                          })
+                        );
+                      },
+                      secondaryActionLabel: 'Open in Safari',
+                      onSecondaryAction: () => {
+                        openUrlInNewBrowserContext(streamUrl);
+                      },
+                    });
+                    return;
+                  }
                   setToast({
                     message:
                       'Download started — check your browser Downloads and the Downloads tab.',
                     variant: 'success',
-                  })
-                }
+                  });
+                }}
               />
             </div>
           )}
@@ -670,6 +703,11 @@ export function DetailPage() {
         <Toast
           message={toast.message}
           variant={toast.variant}
+          actionLabel={toast.actionLabel}
+          onAction={toast.onAction}
+          secondaryActionLabel={toast.secondaryActionLabel}
+          onSecondaryAction={toast.onSecondaryAction}
+          durationMs={toast.durationMs}
           onDismiss={() => setToast(null)}
         />
       )}

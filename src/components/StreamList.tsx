@@ -28,6 +28,12 @@ export interface StreamMediaContext {
   episodeTitle?: string;
 }
 
+export interface DownloadStartedInfo {
+  streamUrl: string;
+  filename: string;
+  isIosStandalone: boolean;
+}
+
 interface StreamListProps {
   streams: ParsedStream[];
   defaultPlayer: DefaultPlayerOption;
@@ -35,7 +41,7 @@ interface StreamListProps {
   onPlayStream: (stream: ParsedStream) => void;
   onCopyMagnet: (stream: ParsedStream) => void;
   onCopyUrl: (stream: ParsedStream) => void;
-  onDownloadStarted?: (filename: string) => void;
+  onDownloadStarted?: (info: DownloadStartedInfo) => void;
 }
 
 export function StreamList({
@@ -61,7 +67,7 @@ export function StreamList({
       streamUrl: stream.url,
     });
 
-    triggerDirectDownload(stream.url, filename);
+    const result = triggerDirectDownload(stream.url, filename);
     addDownload({
       mediaId: mediaContext.id,
       mediaType: mediaContext.type,
@@ -79,7 +85,11 @@ export function StreamList({
       streamUrl: stream.url,
       filename,
     });
-    onDownloadStarted?.(filename);
+    onDownloadStarted?.({
+      streamUrl: stream.url,
+      filename,
+      isIosStandalone: result.isIosStandalone,
+    });
   };
 
   const launchExternal = (player: 'outplayer' | 'vlc', stream: ParsedStream) => {

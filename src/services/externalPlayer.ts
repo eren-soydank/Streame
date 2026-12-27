@@ -28,31 +28,80 @@ export const DEFAULT_PLAYER_OPTIONS: PlayerOptionInfo[] = [
   },
 ];
 
+const ALLOWED_EXTERNAL_SCHEMES = ['outplayer://', 'vlc-x-callback://', 'vlc://'] as const;
+
+export function isValidHttpStreamUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function buildOutplayerUrl(streamUrl: string): string {
-  return `outplayer://${streamUrl}`;
+  return `outplayer://${streamUrl.trim()}`;
 }
 
 export function buildVlcUrl(streamUrl: string): string {
-  return `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(streamUrl)}`;
+  return `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(streamUrl.trim())}`;
 }
 
 export function buildVlcFallbackUrl(streamUrl: string): string {
-  return `vlc://${streamUrl}`;
+  return `vlc://${streamUrl.trim()}`;
+}
+
+function triggerCustomScheme(schemeUrl: string): void {
+  const isAllowedScheme = ALLOWED_EXTERNAL_SCHEMES.some((prefix) =>
+    schemeUrl.toLowerCase().startsWith(prefix)
+  );
+  if (!isAllowedScheme) {
+    return;
+  }
+
+  try {
+    const anchor = document.createElement('a');
+    anchor.href = schemeUrl;
+    anchor.rel = 'noopener noreferrer';
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    window.setTimeout(() => {
+      if (anchor.parentNode) {
+        anchor.parentNode.removeChild(anchor);
+      }
+    }, 0);
+  } catch {
+    try {
+      window.location.assign(schemeUrl);
+    } catch {
+      // Ignore unsupported URL scheme errors without disturbing the SPA route
+    }
+  }
 }
 
 export function openInExternalPlayer(
   player: 'outplayer' | 'vlc',
   streamUrl: string
-): void {
+): boolean {
+  const cleanUrl = streamUrl.trim();
+  if (!isValidHttpStreamUrl(cleanUrl)) {
+    return false;
+  }
+
   if (player === 'outplayer') {
-    window.location.href = buildOutplayerUrl(streamUrl);
-    return;
+    triggerCustomScheme(buildOutplayerUrl(cleanUrl));
+    return true;
   }
 
   try {
-    window.location.href = buildVlcUrl(streamUrl);
+    triggerCustomScheme(buildVlcUrl(cleanUrl));
+    return true;
   } catch {
-    window.location.href = buildVlcFallbackUrl(streamUrl);
+    triggerCustomScheme(buildVlcFallbackUrl(cleanUrl));
+    return true;
   }
 }
 
