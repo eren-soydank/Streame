@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, Link } from 'react-router-dom';
-import { Home, Search, Bookmark, Puzzle, Settings } from 'lucide-react';
+import { Home, Search, Bookmark, Download, Puzzle, Settings } from 'lucide-react';
 import { BrandWordmark } from './BrandWordmark';
 
 interface LayoutProps {
@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/search', label: 'Search', icon: Search, end: false },
   { to: '/watchlist', label: 'My List', icon: Bookmark, end: false },
+  { to: '/downloads', label: 'Downloads', icon: Download, end: false },
   { to: '/addons', label: 'Addons', icon: Puzzle, end: false },
   { to: '/settings', label: 'Settings', icon: Settings, end: false },
 ];
@@ -84,14 +85,14 @@ export function Layout({ children, headerRight }: LayoutProps) {
         aria-label="Bottom Navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe pl-safe pr-safe bg-black/92 backdrop-blur-2xl border-t border-white/[0.08]"
       >
-        <div className="grid grid-cols-5 h-16">
+        <div className="grid grid-cols-6 h-16">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `relative flex flex-col items-center justify-center gap-1 transition-colors ${
+                `relative min-w-0 flex flex-col items-center justify-center gap-1 transition-colors ${
                   isActive ? 'text-[#e50914]' : 'text-neutral-500 active:text-white'
                 }`
               }
@@ -99,13 +100,13 @@ export function Layout({ children, headerRight }: LayoutProps) {
               {({ isActive }) => (
                 <>
                   {isActive && (
-                    <span className="absolute top-0 w-8 h-[2px] rounded-b-full bg-[#e50914]" />
+                    <span className="absolute top-0 w-7 h-[2px] rounded-b-full bg-[#e50914]" />
                   )}
                   <Icon
                     className="w-5 h-5"
                     strokeWidth={isActive ? 2.4 : 1.75}
                   />
-                  <span className={`text-[10px] tracking-wide ${isActive ? 'font-semibold text-white' : 'font-medium'}`}>
+                  <span className={`text-[9.5px] sm:text-[10px] tracking-tight truncate max-w-full px-0.5 ${isActive ? 'font-semibold text-white' : 'font-medium'}`}>
                     {label}
                   </span>
                 </>

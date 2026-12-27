@@ -10,13 +10,19 @@ import {
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from './AuthContext';
-import type { ContinueWatchingItem, MediaType, WatchlistItem } from '../types/media';
+import type {
+  ContinueWatchingItem,
+  DownloadItem,
+  MediaType,
+  WatchlistItem,
+} from '../types/media';
 import type { InstalledAddon } from '../types/addon';
 import { DEFAULT_SETTINGS, type AppSettings } from '../types/settings';
 
 const STORAGE_KEYS = {
   watchlist: 'streame_watchlist',
   continueWatching: 'streame_continue_watching',
+  downloads: 'streame_downloads',
   addons: 'streame_addons',
   settings: 'streame_settings',
 } as const;
@@ -26,6 +32,7 @@ export type SyncStatus = 'local' | 'syncing' | 'synced' | 'error';
 interface UserDataContextValue {
   watchlist: WatchlistItem[];
   continueWatching: ContinueWatchingItem[];
+  downloads: DownloadItem[];
   addons: InstalledAddon[];
   settings: AppSettings;
   syncStatus: SyncStatus;
@@ -40,6 +47,8 @@ interface UserDataContextValue {
     season?: number,
     episode?: number
   ) => ContinueWatchingItem | undefined;
+  addDownload: (entry: Omit<DownloadItem, 'id' | 'downloadedAt'>) => DownloadItem;
+  removeDownload: (id: string) => void;
   addAddon: (addon: InstalledAddon) => void;
   removeAddon: (id: string) => void;
   toggleAddon: (id: string) => void;
@@ -76,6 +85,24 @@ function sortContinueWatching(items: ContinueWatchingItem[]): ContinueWatchingIt
   return [...items].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 
+function sortDownloads(items: DownloadItem[]): DownloadItem[] {
+  return [...items].sort((a, b) => (b.downloadedAt || 0) - (a.downloadedAt || 0));
+}
+
+function buildDownloadId(
+  mediaType: MediaType,
+  mediaId: string,
+  streamUrl: string,
+  season?: number,
+  episode?: number
+): string {
+  const ep =
+    mediaType === 'series' && typeof season === 'number' && typeof episode === 'number'
+      ? `:s${season}e${episode}`
+      : '';
+  return `${mediaType}:${mediaId}${ep}::${streamUrl}`;
+}
+
 export function buildProgressKey(
   type: MediaType,
   id: string,
@@ -97,6 +124,9 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   const [continueWatching, setContinueWatching] = useState<ContinueWatchingItem[]>(() =>
     sortContinueWatching(readLocal<ContinueWatchingItem[]>(STORAGE_KEYS.continueWatching, []))
   );
+  const [downloads, setDownloads] = useState<DownloadItem[]>(() =>
+    sortDownloads(readLocal<DownloadItem[]>(STORAGE_KEYS.downloads, []))
+  );
   const [addons, setAddons] = useState<InstalledAddon[]>(() =>
     readLocal<InstalledAddon[]>(STORAGE_KEYS.addons, [])
   );
@@ -115,16 +145,21 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
 
   const watchlistRef = useRef(watchlist);
   const continueWatchingRef = useRef(continueWatching);
+  const downloadsRef = useRef(downloads);
   const addonsRef = useRef(addons);
   const settingsRef = useRef(settings);
 
   watchlistRef.current = watchlist;
   continueWatchingRef.current = continueWatching;
+  downloadsRef.current = downloads;
   addonsRef.current = addons;
   settingsRef.current = settings;
 
   const persistRemote = useCallback(
-    async (docName: 'watchlist' | 'continueWatching' | 'addons' | 'settings', payload: unknown) => {
+    async (
+      docName: 'watchlist' | 'continueWatching' | 'downloads' | 'addons' | 'settings',
+      payload: unknown
+    ) => {
       if (!user || !db) return;
       setSyncStatus('syncing');
       try {
@@ -152,7 +187,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     const uid = user.uid;
 
     const subscribe = <T,>(
-      docName: 'watchlist' | 'continueWatching' | 'addons' | 'settings',
+      docName: 'watchlist' | 'continueWatching' | 'downloads' | 'addons' | 'settings',
       localGetter: () => T,
       hasData: (val: T) => boolean,
       apply: (val: T) => void
@@ -206,6 +241,20 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
           continueWatchingRef.current = sorted;
           setContinueWatching(sorted);
           writeLocal(STORAGE_KEYS.continueWatching, sorted);
+        }
+      }
+    );
+
+    subscribe<DownloadItem[]>(
+      'downloads',
+      () => downloadsRef.current,
+      (v) => v.length > 0,
+      (v) => {
+        if (Array.isArray(v)) {
+          const sorted = sortDownloads(v);
+          downloadsRef.current = sorted;
+          setDownloads(sorted);
+          writeLocal(STORAGE_KEYS.downloads, sorted);
         }
       }
     );
@@ -327,6 +376,42 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     [continueWatching]
   );
 
+  const addDownload = useCallback(
+    (entry: Omit<DownloadItem, 'id' | 'downloadedAt'>): DownloadItem => {
+      const id = buildDownloadId(
+        entry.mediaType,
+        entry.mediaId,
+        entry.streamUrl,
+        entry.season,
+        entry.episode
+      );
+      const record: DownloadItem = {
+        ...entry,
+        id,
+        downloadedAt: Date.now(),
+      };
+      const filtered = downloadsRef.current.filter((item) => item.id !== id);
+      const next = sortDownloads([record, ...filtered]).slice(0, 100);
+      downloadsRef.current = next;
+      setDownloads(next);
+      writeLocal(STORAGE_KEYS.downloads, next);
+      void persistRemote('downloads', next);
+      return record;
+    },
+    [persistRemote]
+  );
+
+  const removeDownload = useCallback(
+    (id: string) => {
+      const next = sortDownloads(downloadsRef.current.filter((item) => item.id !== id));
+      downloadsRef.current = next;
+      setDownloads(next);
+      writeLocal(STORAGE_KEYS.downloads, next);
+      void persistRemote('downloads', next);
+    },
+    [persistRemote]
+  );
+
   const addAddon = useCallback(
     (addon: InstalledAddon) => {
       setAddons((prev) => {
@@ -391,6 +476,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       value={{
         watchlist,
         continueWatching,
+        downloads,
         addons,
         settings,
         syncStatus,
@@ -400,6 +486,8 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
         updateContinueWatching,
         removeContinueWatching,
         getProgress,
+        addDownload,
+        removeDownload,
         addAddon,
         removeAddon,
         toggleAddon,

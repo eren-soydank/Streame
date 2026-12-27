@@ -83,6 +83,26 @@ export interface ContinueWatchingItem {
   updatedAt: number;
 }
 
+export interface DownloadItem {
+  id: string;
+  mediaId: string;
+  mediaType: MediaType;
+  imdbId?: string;
+  tmdbId?: number;
+  title: string;
+  poster?: string;
+  backdrop?: string;
+  season?: number;
+  episode?: number;
+  episodeTitle?: string;
+  quality?: string;
+  sizeLabel?: string;
+  addonName?: string;
+  streamUrl: string;
+  filename: string;
+  downloadedAt: number;
+}
+
 export interface HomeCatalogs {
   heroItems: MediaItem[];
   trendingMovies: MediaItem[];

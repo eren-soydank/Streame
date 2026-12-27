@@ -8,6 +8,7 @@ import { AuthModal } from './components/AuthModal';
 import { HomePage } from './pages/HomePage';
 import { SearchPage } from './pages/SearchPage';
 import { WatchlistPage } from './pages/WatchlistPage';
+import { DownloadsPage } from './pages/DownloadsPage';
 import { DetailPage } from './pages/DetailPage';
 import { AddonsPage } from './pages/AddonsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -70,6 +71,7 @@ function AppRoutes() {
           <Route path="/" element={<HomePage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/watchlist" element={<WatchlistPage />} />
+          <Route path="/downloads" element={<DownloadsPage />} />
           <Route path="/title/:type/:id" element={<DetailPage />} />
           <Route path="/addons" element={<AddonsPage />} />
           <Route path="/settings" element={<SettingsPage />} />

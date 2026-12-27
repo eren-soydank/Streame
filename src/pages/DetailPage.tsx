@@ -625,6 +625,13 @@ export function DetailPage() {
                     })
                   );
                 }}
+                onDownloadStarted={() =>
+                  setToast({
+                    message:
+                      'Download started — check your browser Downloads and the Downloads tab.',
+                    variant: 'success',
+                  })
+                }
               />
             </div>
           )}

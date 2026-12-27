@@ -1,8 +1,18 @@
-import { Play, Zap, HardDrive, Copy, Users, AlertTriangle, ExternalLink } from 'lucide-react';
+import {
+  Play,
+  Zap,
+  HardDrive,
+  Copy,
+  Users,
+  AlertTriangle,
+  ExternalLink,
+  Download,
+} from 'lucide-react';
 import type { MediaType } from '../types/media';
 import type { ParsedStream } from '../types/addon';
 import type { DefaultPlayerOption } from '../types/settings';
 import { openInExternalPlayer } from '../services/externalPlayer';
+import { buildDownloadFilename, triggerDirectDownload } from '../services/downloads';
 import { useUserData } from '../context/UserDataContext';
 
 export interface StreamMediaContext {
@@ -25,6 +35,7 @@ interface StreamListProps {
   onPlayStream: (stream: ParsedStream) => void;
   onCopyMagnet: (stream: ParsedStream) => void;
   onCopyUrl: (stream: ParsedStream) => void;
+  onDownloadStarted?: (filename: string) => void;
 }
 
 export function StreamList({
@@ -34,8 +45,42 @@ export function StreamList({
   onPlayStream,
   onCopyMagnet,
   onCopyUrl,
+  onDownloadStarted,
 }: StreamListProps) {
-  const { updateContinueWatching, getProgress } = useUserData();
+  const { updateContinueWatching, getProgress, addDownload } = useUserData();
+
+  const handleDownload = (stream: ParsedStream) => {
+    if (!stream.url) return;
+    const filename = buildDownloadFilename({
+      title: mediaContext.title,
+      mediaType: mediaContext.type,
+      season: mediaContext.season,
+      episode: mediaContext.episode,
+      quality: stream.resolution,
+      rawFilename: stream.filename || stream.displayTitle,
+      streamUrl: stream.url,
+    });
+
+    triggerDirectDownload(stream.url, filename);
+    addDownload({
+      mediaId: mediaContext.id,
+      mediaType: mediaContext.type,
+      imdbId: mediaContext.imdbId,
+      tmdbId: mediaContext.tmdbId,
+      title: mediaContext.title,
+      poster: mediaContext.poster,
+      backdrop: mediaContext.backdrop,
+      season: mediaContext.season,
+      episode: mediaContext.episode,
+      episodeTitle: mediaContext.episodeTitle,
+      quality: stream.resolution !== 'Unknown' ? stream.resolution : undefined,
+      sizeLabel: stream.sizeLabel,
+      addonName: stream.addonName,
+      streamUrl: stream.url,
+      filename,
+    });
+    onDownloadStarted?.(filename);
+  };
 
   const launchExternal = (player: 'outplayer' | 'vlc', stream: ParsedStream) => {
     if (!stream.url) return;
@@ -226,26 +271,36 @@ export function StreamList({
                 <button
                   type="button"
                   onClick={() => launchExternal('outplayer', stream)}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1a1a] hover:bg-[#242424] border border-white/[0.08] text-[11px] font-medium text-neutral-300 hover:text-white active:scale-95 transition"
+                  className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1a1a] hover:bg-[#242424] border border-white/[0.08] text-[11px] font-medium text-neutral-300 hover:text-white active:scale-95 transition"
                 >
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   Outplayer
                 </button>
                 <button
                   type="button"
                   onClick={() => launchExternal('vlc', stream)}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1a1a] hover:bg-[#242424] border border-white/[0.08] text-[11px] font-medium text-neutral-300 hover:text-white active:scale-95 transition"
+                  className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1a1a] hover:bg-[#242424] border border-white/[0.08] text-[11px] font-medium text-neutral-300 hover:text-white active:scale-95 transition"
                 >
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   VLC
                 </button>
                 <button
                   type="button"
-                  onClick={() => onCopyUrl(stream)}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1a1a] hover:bg-[#242424] border border-white/[0.08] text-[11px] font-medium text-neutral-300 hover:text-white active:scale-95 transition"
+                  onClick={() => handleDownload(stream)}
+                  aria-label="Download stream"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1a1a] hover:bg-[#242424] border border-white/[0.08] text-[11px] font-medium text-neutral-300 hover:text-white active:scale-95 transition"
                 >
-                  <Copy className="w-3 h-3" />
-                  Copy URL
+                  <Download className="w-4 h-4 sm:w-3 sm:h-3" />
+                  <span className="hidden sm:inline">Download</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onCopyUrl(stream)}
+                  aria-label="Copy stream URL"
+                  className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1a1a1a] hover:bg-[#242424] border border-white/[0.08] text-[11px] font-medium text-neutral-300 hover:text-white active:scale-95 transition"
+                >
+                  <Copy className="w-4 h-4 sm:w-3 sm:h-3" />
+                  <span className="hidden sm:inline">Copy URL</span>
                 </button>
               </div>
             )}
